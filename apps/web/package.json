@@ -5,7 +5,7 @@
   "type": "module",
   "license": "MIT OR Apache-2.0",
   "engines": {
-    "node": ">=24"
+    "node": ">=26"
   },
   "scripts": {
     "build": "npm run typecheck && vite build",
