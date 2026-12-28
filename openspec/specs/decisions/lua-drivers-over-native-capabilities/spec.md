@@ -46,7 +46,7 @@ Device semantics change more often than transports and must not require rebuildi
 
 - Lua keeps device policy readable, replaceable and deployable on its own.
 - Rust enforces what a driver declared, so ordinary driver mistakes cannot write arbitrary registers.
-- One runtime per package means a fault in one driver does not stop the others.
+- One runtime per package means a fault in one driver does not stop unrelated drivers. Drivers that depend on it are disabled.
 - `supersedes` makes specialization explicit. Scores and load order would be guesses.
 
 ### Alternatives rejected

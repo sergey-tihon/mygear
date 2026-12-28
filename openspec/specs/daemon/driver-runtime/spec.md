@@ -86,12 +86,17 @@ Each runtime SHALL be limited to 16 MiB of memory and each callback to 1,000,000
 
 ### Requirement: Fault quarantine
 
-An uncaught exception, exceeded limit or malformed result SHALL quarantine only that package: grants are revoked, its observations become unavailable and it is not restarted automatically.
+An uncaught exception, exceeded limit or malformed result SHALL quarantine that package: grants are revoked, its observations become unavailable and it is not restarted automatically. Packages that depend on it, directly or indirectly, MUST be disabled no later than the next discovery. Unrelated packages MUST NOT be affected.
 
 #### Scenario: One driver faults
 
 - **WHEN** one package is quarantined
-- **THEN** other packages keep publishing
+- **THEN** packages that do not depend on it keep publishing
+
+#### Scenario: A dependency faults
+
+- **WHEN** `generic-ddc` is quarantined while `benq-rd280u` depends on it
+- **THEN** `benq-rd280u` is reported `disabled` with a dependency error and its device becomes unavailable
 
 ### Requirement: Trusted code boundary
 
