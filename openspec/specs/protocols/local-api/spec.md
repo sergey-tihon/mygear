@@ -22,7 +22,7 @@ The daemon SHALL serve, under `/api/v1`, GET `status`, `inventory`, `devices`, `
 
 ### Requirement: Node identity and revisions
 
-Responses SHALL carry a persistent UUID-v4 `nodeId`, a per-start UUID-v4 `instanceId` and a decimal-string revision that increases only when exposed state changes. Identity MUST NOT derive from hardware identifiers.
+Snapshot, status and device responses SHALL carry `node`, with a persistent UUID-v4 `nodeId` and a per-start UUID-v4 `instanceId`, and a decimal-string `revision` that increases only when exposed state changes. Identity MUST NOT derive from hardware identifiers.
 
 #### Scenario: Daemon restart
 
@@ -33,6 +33,20 @@ Responses SHALL carry a persistent UUID-v4 `nodeId`, a per-start UUID-v4 `instan
 
 - **WHEN** revisions `9` and `10` are compared within one instance
 - **THEN** `10` is newer
+
+### Requirement: Log and inventory envelopes
+
+A logs response SHALL carry `node` and `entries` without a revision. An inventory response SHALL carry `apiVersion`, `instanceId`, `generatedAt`, `sources` and `nodes`, without `nodeId` or a revision.
+
+#### Scenario: Inventory from an earlier daemon process
+
+- **WHEN** an inventory response arrives after the daemon restarted
+- **THEN** the client can detect it by comparing `instanceId`, without needing a revision
+
+#### Scenario: Logs response
+
+- **WHEN** a client gets `/api/v1/logs`
+- **THEN** a response without a revision is valid
 
 ### Requirement: Driver status visibility
 

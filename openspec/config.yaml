@@ -27,3 +27,8 @@ rules:
     - Never require a physical write without exact prior-state capture and
       guaranteed restoration.
 skillsScope: project
+
+operations:
+  archive:
+    guidance:
+      - After moving a change, and before running completion actions or reporting success, confirm the move did not nest. If the archive target contains a directory named after the change, another archiver created the target first. Move that directory back to its original location and report that the archive failed because the target already exists.

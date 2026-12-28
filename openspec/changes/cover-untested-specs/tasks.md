@@ -7,8 +7,8 @@
 
 ## 2. Installers
 
-- [ ] 2.1 Test the Linux installer with a temporary HOME: preserved configuration, driver selection, unrelated drivers and custom XDG paths; verify it passes in CI
-- [ ] 2.2 Test that the macOS installer rejects relative paths and an existing LaunchAgent; verify it passes in CI
+- [x] 2.1 Test the Linux installer with a temporary HOME: preserved configuration, driver selection, unrelated drivers and custom XDG paths; verify it passes in CI
+- [x] 2.2 Test that the macOS installer rejects relative paths and an existing LaunchAgent; verify it passes in CI
 
 ## 3. Release and logging
 
