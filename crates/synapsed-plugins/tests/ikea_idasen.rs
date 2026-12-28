@@ -486,3 +486,193 @@ async fn capability_permission_code_spaces_must_not_overlap() {
     );
     shutdown(host).await;
 }
+
+async fn start_desk(directory: &Path) -> (PluginHost, StateStore, FakeStateHandle) {
+    let state = fake_state(&[("desk-key", "Desk 1234")]);
+    let (host, store) = start_host(directory, &state, BTreeMap::new(), false);
+    until(&store, |snapshot| {
+        snapshot.devices.iter().any(|device| device.id == "desk")
+    })
+    .await;
+    (host, store, state)
+}
+
+fn last_target(state: &FakeStateHandle) -> Vec<u8> {
+    writes(state)
+        .into_iter()
+        .rev()
+        .find(|write| write.0 == REFERENCE && write.1 != [0x01, 0x80])
+        .expect("a movement target was written")
+        .1
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn idasen_out_of_range_set_is_rejected_without_moving() {
+    let packages = package_dir();
+    let (host, _store, state) = start_desk(packages.path()).await;
+    for target in [61.9, 127.1, 130.0] {
+        let error = host
+            .dispatch(
+                "desk",
+                "height",
+                CharacteristicCommand::Set {
+                    value: CharacteristicValue::Number(target),
+                },
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(error.code, ErrorCode::InvalidValue, "target {target}");
+    }
+    tokio::time::sleep(Duration::from_millis(250)).await;
+    assert!(writes(&state).is_empty());
+    shutdown(host).await;
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn idasen_steps_start_from_a_fresh_reading_and_clamp() {
+    let packages = package_dir();
+    let (host, store, state) = start_desk(packages.path()).await;
+    assert_eq!(height(&store.snapshot()), 72.0);
+    // Move the desk to 112 cm without a notification: the published value is now stale.
+    state.lock().unwrap().peripherals[0]
+        .values
+        .insert(HEIGHT, vec![0x88, 0x13, 0, 0]);
+    for (steps, expected) in [
+        (1, [0xEC, 0x13]),    // 113 cm, not 73 cm
+        (100, [0x64, 0x19]),  // 127 cm
+        (-100, [0x00, 0x00]), // 62 cm
+    ] {
+        host.dispatch("desk", "height", CharacteristicCommand::Step { steps })
+            .await
+            .unwrap();
+        tokio::time::timeout(Duration::from_secs(1), async {
+            while !writes(&state)
+                .iter()
+                .any(|write| write.0 == REFERENCE && write.1 == expected)
+            {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .unwrap_or_else(|_| panic!("step {steps} did not write {expected:?}"));
+        assert_eq!(last_target(&state), expected, "step {steps}");
+    }
+    shutdown(host).await;
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn idasen_invalid_settings_are_rejected_before_connecting() {
+    let packages = package_dir();
+    for settings in [
+        serde_json::json!({"name": "Desk 1234", "speed": 1}),
+        serde_json::json!({"name": ""}),
+        serde_json::json!({"name": "x".repeat(65)}),
+        serde_json::json!({"name": 7}),
+    ] {
+        let state = fake_state(&[("desk-key", "Desk 1234")]);
+        let (host, store) = start_host(
+            packages.path(),
+            &state,
+            BTreeMap::from([("ikea-idasen".to_owned(), settings.clone())]),
+            false,
+        );
+        let snapshot = until(&store, |snapshot| {
+            snapshot.drivers.iter().any(|driver| driver.error.is_some())
+        })
+        .await;
+        assert_eq!(
+            snapshot.drivers[0].state,
+            synapsed_api::DriverState::Error,
+            "settings {settings}"
+        );
+        assert!(snapshot.devices.is_empty());
+        assert_eq!(state.lock().unwrap().connects, 0);
+        shutdown(host).await;
+    }
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn idasen_out_of_range_reading_is_an_error_and_is_not_clamped() {
+    let packages = package_dir();
+    let (host, store, state) = start_desk(packages.path()).await;
+    // 132 cm
+    notify(&state, "desk-key", HEIGHT, vec![0x58, 0x1B, 0, 0]);
+    let snapshot = until(&store, |snapshot| {
+        snapshot.devices.iter().any(|device| {
+            device
+                .characteristics
+                .iter()
+                .any(|characteristic| characteristic.error.is_some())
+        })
+    })
+    .await;
+    let characteristic = snapshot.devices[0]
+        .characteristics
+        .iter()
+        .find(|characteristic| characteristic.id == "height")
+        .unwrap();
+    assert_eq!(
+        characteristic.status,
+        synapsed_api::CharacteristicStatus::Error
+    );
+    assert_eq!(
+        characteristic.error.as_ref().unwrap().code,
+        ErrorCode::BluetoothError
+    );
+    // The last valid observation is retained rather than replaced by a bound.
+    assert_eq!(height(&snapshot), 72.0);
+    shutdown(host).await;
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn idasen_movement_stops_at_its_time_limit_while_the_desk_still_moves() {
+    const SHIPPED: &str = "local MAX_MOVE_MS = 45000\n";
+    const LIMIT: Duration = Duration::from_secs(3);
+    let packages = package_dir();
+    let driver = packages.path().join("ikea-idasen/driver.lua");
+    let source = fs::read_to_string(&driver).unwrap();
+    // Pin the shipped 45-second limit, then shorten only that constant in this copy.
+    assert_eq!(source.matches(SHIPPED).count(), 1);
+    fs::write(
+        &driver,
+        source.replace(
+            SHIPPED,
+            &format!("local MAX_MOVE_MS = {}\n", LIMIT.as_millis()),
+        ),
+    )
+    .unwrap();
+    let (host, _store, state) = start_desk(packages.path()).await;
+    host.dispatch(
+        "desk",
+        "height",
+        CharacteristicCommand::Set {
+            value: CharacteristicValue::Number(110.0),
+        },
+    )
+    .await
+    .unwrap();
+    let started = Instant::now();
+    let mut raw = 1000_u16;
+    // Constant progress keeps the two-second stall detection from ending the movement.
+    while !writes(&state)
+        .iter()
+        .any(|write| write.0 == REFERENCE && write.1 == [0x01, 0x80])
+    {
+        assert!(
+            started.elapsed() < LIMIT + Duration::from_secs(2),
+            "movement exceeded its limit"
+        );
+        raw += 10;
+        let [low, high] = raw.to_le_bytes();
+        notify(&state, "desk-key", HEIGHT, vec![low, high, 1, 0]);
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert!(started.elapsed() >= LIMIT - Duration::from_millis(300));
+    let ended = writes(&state);
+    assert_eq!(ended[ended.len() - 2].0, COMMAND);
+    assert_eq!(ended[ended.len() - 2].1, [0xFF, 0x00]);
+    assert_eq!(ended[ended.len() - 1].1, [0x01, 0x80]);
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(writes(&state), ended);
+    shutdown(host).await;
+}

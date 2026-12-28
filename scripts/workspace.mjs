@@ -226,7 +226,12 @@ try {
       await npm("@synapsed/client", "test");
       await npm("@synapsed/web", "test");
       await npm("@synapsed/streamdeck", "test");
-      await run(process.execPath, ["--test", "apps/omarchy/tests/model.test.mjs"]);
+      await run(process.execPath, [
+        "--test",
+        "apps/omarchy/tests/model.test.mjs",
+        "scripts/tests/installers.test.mjs",
+        "scripts/tests/release.test.mjs",
+      ]);
       break;
     case "validate":
       requireMacos();
