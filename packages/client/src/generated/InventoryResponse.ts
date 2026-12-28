@@ -3,32 +3,143 @@
 /**
  * Physical attachment category shown in the device tree.
  */
-export type InventoryAttachment = "host" | "dock" | "monitor";
+export type InventoryAttachment =
+  /**
+   * Connected directly to the host or to an unclassified host controller.
+   */
+  | "host"
+  /**
+   * Connected through an inferred dock.
+   */
+  | "dock"
+  /**
+   * Connected through a display's inferred USB companion hub.
+   */
+  | "monitor";
 /**
  * Driver category shown alongside a discovered node.
  */
-export type InventoryDriverClass = "specialized" | "generic";
+export type InventoryDriverClass =
+  /**
+   * A driver claims specialized support for this hardware.
+   */
+  | "specialized"
+  /**
+   * A generic driver publishes the device.
+   */
+  | "generic";
 /**
  * Public kind of a node in the hardware tree.
  */
 export type InventoryNodeKind =
-  "host" | "controller" | "dock" | "hub" | "usb_device" | "display" | "bluetooth_adapter" | "bluetooth_device";
+  /**
+   * The current computer.
+   */
+  | "host"
+  /**
+   * A USB, display, Thunderbolt or Bluetooth controller.
+   */
+  | "controller"
+  /**
+   * A Thunderbolt/USB4 dock.
+   */
+  | "dock"
+  /**
+   * A USB hub.
+   */
+  | "hub"
+  /**
+   * A non-hub USB device.
+   */
+  | "usb_device"
+  /**
+   * A display endpoint.
+   */
+  | "display"
+  /**
+   * A Bluetooth adapter.
+   */
+  | "bluetooth_adapter"
+  /**
+   * A paired Bluetooth device.
+   */
+  | "bluetooth_device";
 /**
  * Whether a topology edge is directly observed or inferred by an explicit rule.
  */
-export type InventoryRelation = "exact" | "inferred";
+export type InventoryRelation =
+  /**
+   * The operating system directly reports this parent-child relationship.
+   */
+  | "exact"
+  /**
+   * The relationship was derived from a documented matching rule.
+   */
+  | "inferred";
 /**
  * Named rule used for an inferred topology edge.
  */
-export type InventoryRule = "usb4_tunnel" | "vendor_match" | "driver_link";
+export type InventoryRule =
+  /**
+   * USB root ports were matched to a USB4 tunnel on the same PCI device.
+   */
+  | "usb4_tunnel"
+  /**
+   * A dock vendor name was matched to USB root-port manufacturer data.
+   */
+  | "vendor_match"
+  /**
+   * A driver inventory declaration linked a USB companion to a display.
+   */
+  | "driver_link";
 /**
  * The independently collected hardware source represented by a source status.
  */
-export type InventorySourceKind = "usb" | "thunderbolt" | "ddc" | "bluetooth";
+export type InventorySourceKind =
+  /**
+   * USB devices and host controllers.
+   */
+  | "usb"
+  /**
+   * Thunderbolt and USB4 topology.
+   */
+  | "thunderbolt"
+  /**
+   * Display endpoints discovered by the DDC owner.
+   */
+  | "ddc"
+  /**
+   * Bluetooth adapters and paired devices.
+   */
+  | "bluetooth";
 /**
  * Availability of one inventory source.
  */
-export type InventorySourceState = "ok" | "not_scanned" | "unavailable" | "permission_denied" | "error" | "timeout";
+export type InventorySourceState =
+  /**
+   * The source was read successfully.
+   */
+  | "ok"
+  /**
+   * The DDC owner has not performed its first scan.
+   */
+  | "not_scanned"
+  /**
+   * The source is not available on this machine.
+   */
+  | "unavailable"
+  /**
+   * Access was denied by the operating system.
+   */
+  | "permission_denied"
+  /**
+   * The source failed to read.
+   */
+  | "error"
+  /**
+   * The source did not complete before its deadline.
+   */
+  | "timeout";
 
 /**
  * Read-only inventory snapshot returned by the daemon API.

@@ -4,6 +4,9 @@
  * Write operation requested for a characteristic.
  */
 export type CharacteristicCommand =
+  /**
+   * Set a characteristic to the supplied value.
+   */
   | {
       op: "set";
       /**
@@ -11,6 +14,9 @@ export type CharacteristicCommand =
        */
       value: CharacteristicValue;
     }
+  /**
+   * Move a numeric or enum characteristic by a relative number of steps.
+   */
   | {
       op: "step";
       /**
@@ -18,9 +24,15 @@ export type CharacteristicCommand =
        */
       steps: number;
     }
+  /**
+   * Invert the current value of a boolean characteristic.
+   */
   | {
       op: "toggle";
     }
+  /**
+   * Invoke a write-only action characteristic.
+   */
   | {
       op: "invoke";
     };

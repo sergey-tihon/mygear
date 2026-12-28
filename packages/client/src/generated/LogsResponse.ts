@@ -3,7 +3,23 @@
 /**
  * Severity level for a log entry.
  */
-export type LogLevel = "debug" | "info" | "warn" | "error";
+export type LogLevel =
+  /**
+   * Diagnostic details useful during development.
+   */
+  | "debug"
+  /**
+   * Informational event.
+   */
+  | "info"
+  /**
+   * Warning that may require attention.
+   */
+  | "warn"
+  /**
+   * Error event.
+   */
+  | "error";
 
 /**
  * A batch of recent log entries associated with a node.

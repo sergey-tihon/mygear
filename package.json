@@ -14,8 +14,8 @@
   ],
   "overrides": {
     "zod": "^4.6.7",
-    "@solidjs/babel-plugin": "2.0.0",
-    "@solidjs/compiler": "2.0.0",
+    "@solidjs/babel-plugin": "2.0.5",
+    "@solidjs/compiler": "2.0.5",
     "seroval": "1.8.1"
   },
   "scripts": {
@@ -53,10 +53,10 @@
     "smoke": "node scripts/smoke.mjs"
   },
   "devDependencies": {
-    "@johnnymorganz/stylua-bin": "2.6.0",
+    "@johnnymorganz/stylua-bin": "2.7.0",
     "@resvg/resvg-js": "2.6.2",
-    "@solidjs/babel-plugin": "2.0.0",
-    "@solidjs/compiler": "2.0.0",
-    "prettier": "3.9.10"
+    "@solidjs/babel-plugin": "2.0.5",
+    "@solidjs/compiler": "2.0.5",
+    "prettier": "3.10.3"
   }
 }
