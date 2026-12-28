@@ -545,3 +545,45 @@ async fn plugin_runtime_warning_text_reaches_http_logs() {
     }));
     fixture.server.shutdown().await.unwrap();
 }
+
+#[tokio::test]
+async fn rejected_unknown_targets_are_logged_without_the_supplied_ids() {
+    let mut fixture = common::start(&["generic-ddc"]).await;
+    fixture
+        .wait_for(|snapshot| common::value(snapshot, "brightness").is_some())
+        .await;
+    for (device, characteristic) in [
+        ("private-device", "brightness"),
+        ("monitor", "private-characteristic"),
+    ] {
+        let before = fixture.logs.recent().len();
+        let response = fixture
+            .http
+            .post(format!(
+                "{}/api/v1/devices/{device}/characteristics/{characteristic}",
+                fixture.base()
+            ))
+            .json(&serde_json::json!({"op":"set","value":50}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 404);
+        assert!(fixture.logs.recent()[before..].iter().any(|entry| {
+            entry.level == LogLevel::Warn
+                && entry.target == "synapsed::api"
+                && entry.message == "Command rejected: unknown device or characteristic."
+        }));
+    }
+    let logs = fixture
+        .http
+        .get(format!("{}/api/v1/logs", fixture.base()))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    assert!(!logs.contains("private-"));
+    assert!(fixture.hardware.lock().unwrap().set_calls.is_empty());
+    fixture.server.shutdown().await.unwrap();
+}

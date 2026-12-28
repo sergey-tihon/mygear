@@ -5,7 +5,7 @@
   "type": "module",
   "license": "MIT OR Apache-2.0",
   "engines": {
-    "node": ">=24"
+    "node": ">=26"
   },
   "scripts": {
     "build": "tsc --noEmit && rollup -c && vite build -c inspector/vite.config.ts",
@@ -35,7 +35,7 @@
     "@solidjs/vite-plugin": "3.0.1",
     "@solidjs/web": "2.0.6",
     "@tsconfig/node24": "24.0.6",
-    "@types/node": "26.6.12",
+    "@types/node": "24.19.5",
     "jsdom": "31.3.0",
     "rollup": "^5.2.1",
     "solid-js": "2.0.6",

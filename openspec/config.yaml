@@ -1,0 +1,34 @@
+schema: spec-driven
+
+context: |
+  openspec/specs is the only design documentation: architecture, decisions, protocols,
+  daemon, devices, apps and distribution. Do not recreate a docs directory.
+  Device policy belongs to installed Lua drivers; Rust owns native transports; clients
+  use the typed local API and never access hardware.
+  Targets are Apple Silicon macOS and Linux x86_64.
+  The service is loopback-only. Network access, discovery, Home Assistant, system metrics,
+  agent integrations and security-login devices are reserved, not supported.
+  Never report compilation, fixtures or fake backends as evidence of native UI or
+  physical hardware behaviour.
+
+rules:
+  specs:
+    - Requirements state observable behaviour. Protocol tables go in a Reference
+      section, test and hardware records in Evidence, and decision reasoning in
+      Context, Rationale and Consequences.
+    - Every supported device, protocol and app has its own spec in the matching
+      folder.
+    - Do not specify unverified device semantics; name the evidence or state the
+      limit.
+  design:
+    - Record a lasting cross-cutting decision as a spec under decisions/.
+  tasks:
+    - List hardware-free, native-surface and physical-hardware checks separately.
+    - Never require a physical write without exact prior-state capture and
+      guaranteed restoration.
+skillsScope: project
+
+operations:
+  archive:
+    guidance:
+      - After moving a change, and before running completion actions or reporting success, confirm the move did not nest. If the archive target contains a directory named after the change, another archiver created the target first. Move that directory back to its original location and report that the archive failed because the target already exists.

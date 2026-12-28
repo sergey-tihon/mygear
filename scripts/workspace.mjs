@@ -114,7 +114,8 @@ async function daemonArchive(version) {
     }
     for (const name of ["generic-ddc", "benq-rd280u", "ikea-idasen"])
       await cp(join(root, "drivers", name), join(staging, "drivers", name), { recursive: true });
-    for (const name of ["deploy", "docs"]) await cp(join(root, name), join(staging, name), { recursive: true });
+    for (const name of ["deploy", "openspec/specs"])
+      await cp(join(root, name), join(staging, name), { recursive: true });
     if (!macos) {
       await cp(join(root, "apps/omarchy"), join(staging, "omarchy"), {
         recursive: true,
@@ -225,6 +226,12 @@ try {
       await npm("@synapsed/client", "test");
       await npm("@synapsed/web", "test");
       await npm("@synapsed/streamdeck", "test");
+      await run(process.execPath, [
+        "--test",
+        "apps/omarchy/tests/model.test.mjs",
+        "scripts/tests/installers.test.mjs",
+        "scripts/tests/release.test.mjs",
+      ]);
       break;
     case "validate":
       requireMacos();

@@ -7,3 +7,4 @@ packages/client/schema/
 packages/client/src/generated/
 package-lock.json
 Cargo.lock
+.agents/

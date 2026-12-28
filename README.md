@@ -4,7 +4,7 @@ A Rust user daemon for macOS Apple Silicon and Linux x86_64, with deployed Lua h
 
 ## Architecture
 
-![Synapsed architecture: clients use the loopback API; the Rust daemon manages state and hosts installed Lua drivers that reach hardware over DDC/CI and Bluetooth LE. Dashed paths are not shipped.](docs/synapsed-architecture.svg)
+![Synapsed architecture: clients use the loopback API; the Rust daemon manages state and hosts installed Lua drivers that reach hardware over DDC/CI and Bluetooth LE. Dashed paths are not shipped.](openspec/specs/architecture/synapsed-architecture.svg)
 
 The daemon keeps read-only hardware inventory separate from device control. Home Assistant, LAN access and discovery, and USB, network, and serial device control are not shipped in this loopback-only release.
 
@@ -108,10 +108,11 @@ Tray and Stream Deck remain separate clients; closing one does not stop the daem
 
 ## Clients
 
-Open `http://127.0.0.1:24816/` for the daemon overview, read-only host hardware topology, discovered characteristics grouped by driver, and the Events page with live characteristic changes and service logs (up to 200 of each). The installed RD280U driver also publishes contrast and a read-only, unitless ambient-light reading. Typed editors support fractional numbers, boolean, enum, Unicode strings and no-argument actions; read-only values have no mutation widgets. Apply is explicit; offline/failed readings remain visibly stale, not optimistically overwritten.
+Open `http://127.0.0.1:24816/` for the daemon overview, read-only host hardware topology, discovered characteristics grouped by driver, the Events page with live characteristic changes and the Logs page with service logs (up to 200 of each). The installed RD280U driver also publishes contrast and a read-only, unitless ambient-light reading. Typed editors support fractional numbers, boolean, enum, Unicode strings and no-argument actions; read-only values have no mutation widgets. Apply is explicit; offline/failed readings remain visibly stale, not optimistically overwritten.
 
 ```sh
 synapsectl status
+synapsectl inventory
 synapsectl --json devices
 synapsectl get monitor brightness
 synapsectl set monitor brightness 60
@@ -145,7 +146,7 @@ Omarchy's built-in Display widget and brightness keys write the same monitor thr
 
 `generic-ddc` alone discovers standard VCP `0x10` brightness and performs no vendor probing. Installing `benq-rd280u` plus its dependency opts into RD280U name/fingerprint checks and explicit specialized ownership; Display Pilot 2 installation is not required. Disable/remove BenQ and restart to retain generic Lua brightness, not a Rust fallback.
 
-BenQ Low Blue Light `0x19` and MoonHalo packed registers `0xD7`/`0xD9` are model-specific. Color temperature is a device level, not Kelvin. Identity-less/changed specialized reconnection is refused until restart; generic slot rebinding is explicit. See [verified packed fields and limits](docs/hardware/benq-rd280u.md).
+BenQ Low Blue Light `0x19` and MoonHalo packed registers `0xD7`/`0xD9` are model-specific. Color temperature is a device level, not Kelvin. Identity-less/changed specialized reconnection is refused until restart; generic slot rebinding is explicit. See [register details and evidence](openspec/specs/devices/benq-rd280u/spec.md).
 
 `ikea-idasen` is opt-in. It publishes height with Set/Step and a Stop action. If multiple desks match, set `[plugins.settings.ikea-idasen] name` to the exact advertised product name; ambiguous matches remain refused. Movement repeats are bounded to 45 seconds and use STOP/ABORT final writes. The owner and integration tests use fake GATT; physical desk protocol, firmware response, platform BLE access and stop behavior are unverified.
 
@@ -159,6 +160,6 @@ Bluetooth-owner and IDÅSEN integration tests use fake GATT and do not establish
 
 ## Further reading
 
-[CONTRIBUTE.md](CONTRIBUTE.md) covers architecture, toolchains, tests and complete source workflows for every component. [Repository boundaries](docs/specs/0000-repository.md) distinguish delivered support from reserved security-device, authenticated network/discovery and Home Assistant work.
+[CONTRIBUTE.md](CONTRIBUTE.md) covers architecture, toolchains, tests and complete source workflows for every component. [Specifications](openspec/specs/) describe every supported device, protocol and app, and record key decisions. The [repository spec](openspec/specs/architecture/repository/spec.md) distinguishes delivered support from reserved security-device, authenticated network/discovery and Home Assistant work.
 
 Project licensing is MIT OR Apache-2.0; see `THIRD-PARTY-NOTICES.txt` for vendor notices.
