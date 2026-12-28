@@ -39,8 +39,6 @@ jobs:
       - run: npm test
       - run: npm run validate
         if: runner.os == 'macOS'
-      - run: npm run lint:raycast
-        if: runner.os == 'macOS'
       - run: npm run smoke
       - run: npm run pack
       - uses: actions/upload-artifact@v7
@@ -49,7 +47,6 @@ jobs:
           path: |
             dist/*.tar.gz
             dist/*.streamDeckPlugin
-            dist/*.rayext
             dist/*.sha256
           if-no-files-found: error
           retention-days: 7
@@ -77,7 +74,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
-          mapfile -d '' assets < <(find release-assets -maxdepth 1 -type f \( -name '*.tar.gz' -o -name '*.streamDeckPlugin' -o -name '*.rayext' -o -name '*.sha256' \) -print0)
+          mapfile -d '' assets < <(find release-assets -maxdepth 1 -type f \( -name '*.tar.gz' -o -name '*.streamDeckPlugin' -o -name '*.sha256' \) -print0)
           gh release create "$GITHUB_REF_NAME" "${assets[@]}" \
             --title "Synapsed $GITHUB_REF_NAME" \
             --generate-notes \

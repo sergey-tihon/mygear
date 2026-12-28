@@ -18,7 +18,6 @@ const artifacts = [
   ...["aarch64-apple-darwin", "x86_64-unknown-linux-gnu"].map((target) => `Synapsed-${version}-${target}.tar.gz`),
   `Synapsed-${version}-macos-arm64.streamDeckPlugin`,
   `Synapsed-${version}-macos-arm64-tray.tar.gz`,
-  `Synapsed-${version}-raycast.rayext`,
 ];
 const expected = new Set(artifacts.flatMap((name) => [name, `${name}.sha256`]));
 const actual = await readdir(directory);

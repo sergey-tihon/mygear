@@ -27,7 +27,6 @@ function run(command, args, cwd = root) {
   });
 }
 const npm = (workspace, command) => run("npm", ["run", command, "--workspace", workspace]);
-const ray = (command) => run(process.execPath, ["apps/raycast/scripts/run-ray.mjs", command]);
 function requireMacos() {
   if (!macos) throw new Error("This client requires a macOS Apple Silicon build host.");
 }
@@ -59,10 +58,7 @@ async function portable() {
 async function build() {
   await portable();
   await npm("@synapsed/streamdeck", "build");
-  if (macos) {
-    await ray("build");
-    await cargo(["build", "-p", "synapsed-macos-tray"]);
-  }
+  if (macos) await cargo(["build", "-p", "synapsed-macos-tray"]);
 }
 async function versions(tag) {
   const manifest = JSON.parse(await readFile(join(root, plugin, "manifest.json"), "utf8"));
@@ -192,12 +188,6 @@ async function trayArchive(version) {
     await rm(staging, { recursive: true, force: true });
   }
 }
-async function raycastArchive(version) {
-  requireMacos();
-  await ray("bundle");
-  await checksum(join(output, `Synapsed-${version}-raycast.rayext`));
-}
-
 try {
   switch (action) {
     case "build":
@@ -235,7 +225,6 @@ try {
       await npm("@synapsed/client", "test");
       await npm("@synapsed/web", "test");
       await npm("@synapsed/streamdeck", "test");
-      await run("npm", ["run", "test", "--prefix", "apps/raycast"]);
       break;
     case "validate":
       requireMacos();
@@ -251,7 +240,6 @@ try {
       if (macos) {
         await pluginArchive(version);
         await trayArchive(version);
-        await raycastArchive(version);
       }
       break;
     }
@@ -265,12 +253,6 @@ try {
       requireMacos();
       await mkdir(output, { recursive: true });
       await trayArchive(await versions());
-      break;
-    case "pack-raycast":
-      requireMacos();
-      await mkdir(output, { recursive: true });
-      await npm("@synapsed/client", "build");
-      await raycastArchive(await versions());
       break;
     default:
       throw new Error(`Unknown workspace command: ${action ?? "missing"}.`);

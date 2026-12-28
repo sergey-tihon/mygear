@@ -4,9 +4,6 @@ dist/
 **/*.sdPlugin/logs/
 target/
 apps/web/dist/
-apps/raycast/dist/
-apps/raycast/raycast-env.d.ts
-apps/raycast/node_modules/
 .env
 .env.*
 !.env.example

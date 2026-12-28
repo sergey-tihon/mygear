@@ -88,7 +88,6 @@ function pngRgba(png) {
 add("apps/web/public/favicon.svg", tileSmall);
 add("apps/web/public/favicon.ico", ico([16, 32, 48].map((size) => [size, appTile(size)])));
 add("apps/web/public/apple-touch-icon.png", svgRender(tile, 180, "#000000"));
-add("apps/raycast/assets/icon.png", appTile(512));
 const sd = "apps/streamdeck/com.sergey-tihon.synapsed.sdPlugin/";
 add(`${sd}imgs/plugin/marketplace.png`, appTile(256));
 add(`${sd}imgs/plugin/marketplace@2x.png`, appTile(512));

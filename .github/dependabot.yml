@@ -18,7 +18,6 @@ updates:
     open-pull-requests-limit: 10
     groups:
       solid: { patterns: ["solid-js", "@solidjs/*", "vite", "vitest", "jsdom"] }
-      raycast: { patterns: ["@raycast/*", "react", "@types/react"] }
       elgato: { patterns: ["@elgato/*"] }
       rollup: { patterns: ["rollup", "@rollup/*", "tslib"] }
       schema-tools: { patterns: ["ajv*", "json-schema-to-typescript"] }

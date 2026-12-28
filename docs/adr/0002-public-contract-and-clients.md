@@ -18,7 +18,7 @@ Shared TS client uses native fetch/WebSocket and AbortSignal; Rust client uses r
 
 CLI and all UIs derive applicability/parsing/display from metadata. Parse whole finite numeric arguments, exact booleans/enums and bounded literal strings; do not implement client-relative arithmetic. Render all data as text. Offline/incompatible, driver conflicts, unavailable fields and missing bindings are explicit and disable dispatch without optimistic confirmed-value changes. Stream Deck settings persist chosen IDs and typed commands only; unbound means Configure, never first-monitor selection. Generic rotation preserves signed ticks; explicit secondary binding replaces model-specific MoonHalo press behavior. Old UUIDs/settings receive no aliases or automatic migration.
 
-Client-only config contains endpoint only; CLI precedence is explicit endpoint, environment, selected client config, default. Stream Deck/tray use environment then default client config; Raycast uses its endpoint preference; web uses page origin. Clients never read daemon private settings or credentials. CLI JSON preserves relevant DTOs/NDJSON and diagnostics go to stderr; no raw VCP or daemon auto-start command.
+Client-only config contains endpoint only; CLI precedence is explicit endpoint, environment, selected client config, default. Stream Deck/tray use environment then default client config; web uses page origin. Clients never read daemon private settings or credentials. CLI JSON preserves relevant DTOs/NDJSON and diagnostics go to stderr; no raw VCP or daemon auto-start command.
 
 ## Consequences
 
@@ -26,4 +26,4 @@ New drivers using existing host capabilities deploy without rebuilding clients. 
 
 Generation/drift checking and consumer validation become release responsibilities. Requests may fail after a physical write starts, so callers must reconcile observed state rather than retry. Retained values are useful only with visible stale status. Limits (16 KiB commands, 512 KiB prospective snapshots, 1 MiB WS frames and bounded declarations/text) reject invalid plugin output before any partial/oversized publication.
 
-UI-native lifecycle and runtime proof remain separate from portable compilation. Raycast requires a real user author account and running supported app; tray requires a macOS desktop; Stream Deck requires its supported application/hardware. None is established by this ADR.
+UI-native lifecycle and runtime proof remain separate from portable compilation. Tray requires a macOS desktop; Stream Deck requires its supported application/hardware. None is established by this ADR.

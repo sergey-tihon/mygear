@@ -8,7 +8,7 @@ See the [repository ownership/dependency map](docs/specs/0000-repository.md), [L
 
 ## Toolchain and repository commands
 
-Use Node.js 24+, npm and Rust 1.90+. Keep the canonical root `package-lock.json` and `Cargo.lock`; do not add nested dependency locks. Supported native build hosts are Apple Silicon macOS and Linux x86_64. macOS needs the Apple SDK/Xcode Command Line Tools; the build selector sets `MACOSX_DEPLOYMENT_TARGET=12.0`. Linux native Bluetooth builds also need `pkg-config` and `libdbus-1` development files (Debian/Ubuntu: `pkg-config libdbus-1-dev`). The macOS-only tray is excluded from Linux Cargo test selection. Raycast's current app requires Apple Silicon/macOS Tahoe and a signed-in account; its host runtime is separate from developer Node.
+Use Node.js 24+, npm and Rust 1.90+. Keep the canonical root `package-lock.json` and `Cargo.lock`; do not add nested dependency locks. Supported native build hosts are Apple Silicon macOS and Linux x86_64. macOS needs the Apple SDK/Xcode Command Line Tools; the build selector sets `MACOSX_DEPLOYMENT_TARGET=12.0`. Linux native Bluetooth builds also need `pkg-config` and `libdbus-1` development files (Debian/Ubuntu: `pkg-config libdbus-1-dev`). The macOS-only tray is excluded from Linux Cargo test selection.
 
 From the repository root:
 
@@ -20,9 +20,8 @@ npm run format:check  # checks all three without rewriting
 npm run audit         # production npm dependencies across all workspaces and root
 npm test
 npm run validate      # macOS: Stream Deck manifest/assets
-`npm run lint`      # Rust Clippy and web/Stream Deck TypeScript checks
-`npm run lint:raycast`  # full SDK lint, manifest/account and root-lock validation
-`npm run smoke`     # isolated no-package daemon/CLI/HTTP/WebSocket smoke
+npm run lint           # Rust Clippy and web/Stream Deck TypeScript checks
+npm run smoke          # isolated no-package daemon/CLI/HTTP/WebSocket smoke
 npm run pack
 ```
 
@@ -33,7 +32,7 @@ Address audit advisories with targeted compatible dependency updates or explicit
 `THIRD-PARTY-NOTICES.txt` is generated from both root lockfiles across all locked platforms and features. After any dependency change run `npm run notices` (it may download crates and npm tarballs for other platforms); `npm test` runs the offline `npm run notices:check` drift check.
 The root pins and overrides `@solidjs/babel-plugin` and `@solidjs/compiler` to match the Solid web runtime RC; changing these together avoids dev compiler output importing helpers absent from the pinned runtime.
 
-`npm test` builds the daemon/CLI/embedded web and, on macOS, native clients; checks generated-schema drift; runs locked platform-selected Cargo suites, TS transport/parser tests and the pure Omarchy model tests. `npm run api:generate` deliberately updates checked-in schemas/types/standalone validators. `npm run api:check` compares regenerated output without rewriting included files. Tests do not require physical monitor writes.
+`npm test` builds the daemon/CLI/embedded web and, on macOS, Stream Deck and tray clients; checks generated-schema drift; runs locked platform-selected Cargo suites, TS transport/parser tests and the pure Omarchy model tests. `npm run api:generate` deliberately updates checked-in schemas/types/standalone validators. `npm run api:check` compares regenerated output without rewriting included files. Tests do not require physical monitor writes.
 
 ## Daemon, CLI and embedded web from source
 
@@ -97,7 +96,7 @@ CLI precedence is `--endpoint > SYNAPSED_ENDPOINT > selected/default client conf
 endpoint = "http://127.0.0.1:24817"
 ```
 
-Stream Deck and tray use `SYNAPSED_ENDPOINT`, then default client config, then the default endpoint. A desktop app must receive the environment in its own launch context; a shell export does not change an already running app. Raycast uses its Endpoint preference; web uses same origin. Only loopback HTTP origins are accepted, without tokens, credentials or remote paths. See `deploy/client.example.toml` and `deploy/config.example.toml` for the separate public-client and private-daemon configuration.
+Stream Deck and tray use `SYNAPSED_ENDPOINT`, then default client config, then the default endpoint. A desktop app must receive the environment in its own launch context; a shell export does not change an already running app. Web uses same origin. Only loopback HTTP origins are accepted, without tokens, credentials or remote paths. See `deploy/client.example.toml` and `deploy/config.example.toml` for the separate public-client and private-daemon configuration.
 
 ## Stream Deck from source
 
@@ -128,21 +127,6 @@ open Synapsed.app
 
 The binary retains a windowless menu-bar item; native handles stay on the main thread and I/O runs through the shared client. Step/enum/toggle/invoke are menu commands; string/non-step numeric editors open the local web UI. Quit Tray closes only the client. Tray archives are unsigned and not notarized; building/packaging is not interactive menu-tracking evidence.
 
-## Raycast from source
-
-With the supported signed-in Raycast app running, use **Import Extension** on `apps/raycast`, or:
-
-```sh
-npm run dev:raycast    # build shared client, then SDK develop
-npm run build:raycast  # SDK production export/typecheck into apps/raycast/dist
-npm run lint:raycast   # complete SDK validation, not relaxed/skip flags
-npm run pack:raycast
-```
-
-Open Devices and set its sole loopback Endpoint preference. Shared-client edits require rebuilding the client and restarting the developer process; SDK watch does not watch sibling output. Full manifest lint needs the author's actual public Raycast username/account API availability; never invent an account or inspect credential files.
-
-`apps/raycast/scripts/run-ray.mjs` invokes fixed SDK commands without a shell. For hoisted dependencies it creates only an ignored missing `tsc` symlink. During lint only, it temporarily aliases the canonical root lockfile where the SDK expects it and removes its own alias afterward; unexpected existing files are not overwritten. Builds run the real production TypeScript path. `.rayext` is an SDK artifact, not a promise of double-click installation or Store submission; publishing is never automatic.
-
 ## Omarchy widget from source
 
 The widget uses the installed `synapsectl` CLI and lives outside the npm/Cargo workspaces. Copy the QML, pure model and generated brand glyph into the Omarchy plugin directory; the shell hot-reloads it:
@@ -159,7 +143,7 @@ Use the Linux user installer to install daemon binaries, drivers, the service te
 
 ## Packaging and release notes
 
-`npm run build` selects current-host components; `npm run pack` creates current-host archives and SHA-256 checksums under `dist/`. Linux daemon archives include binaries, complete external driver folders (including the opt-in IKEA IDÅSEN Bluetooth package), the `omarchy/` widget, deployment templates/examples, docs and both license texts. macOS adds Stream Deck, tray and Raycast artifacts. Use `deploy/systemd/install.sh` to install Linux archives as a non-root desktop user; `--idasen` opts into the Bluetooth desk driver. The installer leaves the service stopped and never changes device permissions. Follow the [README installation/service instructions](README.md) to deploy explicitly; builds do not enable services or copy drivers into your home directory.
+`npm run build` selects current-host components; `npm run pack` creates current-host archives and SHA-256 checksums under `dist/`. Linux daemon archives include binaries, complete external driver folders (including the opt-in IKEA IDÅSEN Bluetooth package), the `omarchy/` widget, deployment templates/examples, docs and both license texts. macOS adds Stream Deck and tray artifacts. Use `deploy/systemd/install.sh` to install Linux archives as a non-root desktop user; `--idasen` opts into the Bluetooth desk driver. The installer leaves the service stopped and never changes device permissions. Follow the [README installation/service instructions](README.md) to deploy explicitly; builds do not enable services or copy drivers into your home directory.
 
 Stream Deck packaging runs the SDK against a staged bundle without logs. The SDK may rewrite that staged manifest; the formatted source manifest remains unchanged.
 
@@ -171,4 +155,4 @@ Distinguish hardware-free tests, no-device process smoke, native UI interaction 
 
 The optional IKEA IDÅSEN Bluetooth driver has only fake-backend integration evidence; no physical desk, firmware stop behavior, macOS authorization prompt or Linux BlueZ runtime has been verified.
 
-For monitors, do not perform physical writes without exact prior-state capture and reliable finally/trap restoration of brightness, eye-care and both packed-register flags. Do not use physical writes in ordinary tests. Report only exercised checks; fixtures do not prove external OSD synchronization, physical Stream Deck controls or full tray/Raycast interactions. Installed Lua is trusted local code: guards/quarantine do not guarantee hostile-code termination, and loopback policy is not OS-user authentication.
+For monitors, do not perform physical writes without exact prior-state capture and reliable finally/trap restoration of brightness, eye-care and both packed-register flags. Do not use physical writes in ordinary tests. Report only exercised checks; fixtures do not prove external OSD synchronization, physical Stream Deck controls or full tray interactions. Installed Lua is trusted local code: guards/quarantine do not guarantee hostile-code termination, and loopback policy is not OS-user authentication.

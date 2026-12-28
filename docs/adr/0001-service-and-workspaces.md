@@ -6,13 +6,13 @@ Multiple independent local clients need shared confirmed device state without co
 
 ## Decision
 
-Use one Rust `synapsed` user daemon as the hardware/runtime owner and one device-neutral local API for CLI, web, Stream Deck, tray, Raycast and the Omarchy widget. Clients neither auto-start the daemon nor acquire hardware. Launchd LaunchAgent and systemd user-unit templates are separate from the tray and never enabled during build. The web is built static CSR embedded in the release executable, not another Node service.
+Use one Rust `synapsed` user daemon as the hardware/runtime owner and one device-neutral local API for CLI, web, Stream Deck, tray and the Omarchy widget. Clients neither auto-start the daemon nor acquire hardware. Launchd LaunchAgent and systemd user-unit templates are separate from the tray and never enabled during build. The web is built static CSR embedded in the release executable, not another Node service.
 
 Keep the Stream Deck client, Rollup configuration and bundle assets in `apps/streamdeck`, separate from Rust native transport and deployed Lua device policy. Clients use typed daemon calls; no Swift helper execution or model-specific client hardware path remains. Adopt the ownership/dependency map in the [repository specification](../specs/0000-repository.md) and preserve third-party licenses.
 
 Use Rust edition 2024/resolver 3, minimum Rust version and common package version declared by the workspace manifest, and dual MIT/Apache-2.0 licensing with both license texts. Add only real workspace members. Default members are portable host/client/CLI; the actual macOS-only tray is explicitly built on macOS and excluded from Linux selections. Promise Apple Silicon macOS and Linux x86_64, not new Intel macOS/Windows support.
 
-Use private root npm `synapsed`, exactly four workspaces (`packages/client`, `apps/web`, `apps/streamdeck`, `apps/raycast`), Node version declared in the manifest, npm and one root package-lock. Raycast remains unscoped because of SDK manifest rules. Keep pinned Stream Deck dependencies and local SDPI assets with their notices. Commit both canonical lockfiles. No speculative empty crates, alternate package manager or task bureaucracy.
+Use private root npm `synapsed`, exactly three workspaces (`packages/client`, `apps/web`, `apps/streamdeck`), Node version declared in the manifest, npm and one root package-lock. Keep pinned Stream Deck dependencies and local SDPI assets with their notices. Commit both canonical lockfiles. No speculative empty crates, alternate package manager or task bureaucracy.
 Ship complete external driver folders alongside daemon archives and install them explicitly into the selected data directory; never embed/auto-copy defaults or delete unrelated installed packages. Restart applies package changes. Release package and app versions are sourced from their manifests; the Stream Deck four-part version and release tag must match. All actual host/client artifacts and SHA-256 checksums belong in release filters; native signing/notarization requires real supplied credentials.
 
 ## Consequences

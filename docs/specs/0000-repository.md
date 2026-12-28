@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-This specification records Synapsed's architecture and extension boundaries, not evidence that builds, native clients or physical hardware have passed verification. The local system comprises a Rust host, deployed generic-DDC, BenQ RD280U and optional IKEA IDÅSEN Lua packages, a device-neutral API, shared clients, CLI, web, Stream Deck, macOS tray, Raycast and the Omarchy bar widget. Reserved integrations below are not supported packages. No directory or empty crate is required merely because a future location is documented.
+This specification records Synapsed's architecture and extension boundaries, not evidence that builds, native clients or physical hardware have passed verification. The local system comprises a Rust host, deployed generic-DDC, BenQ RD280U and optional IKEA IDÅSEN Lua packages, a device-neutral API, shared clients, CLI, web, Stream Deck, macOS tray and the Omarchy bar widget. Reserved integrations below are not supported packages. No directory or empty crate is required merely because a future location is documented.
 
 Keep the Stream Deck client in `apps/streamdeck`, separate from native transport and Lua driver policy. No Swift helper executable/build path remains. Preserve user work and vendor notices, including local sdpi-components v4.0.1/Lit notices.
 
@@ -25,7 +25,6 @@ Keep the Stream Deck client in `apps/streamdeck`, separate from native transport
 | `apps/streamdeck`                         | `@synapsed/streamdeck`, client sources/configs and `com.sergey-tihon.synapsed.sdPlugin` assets; generic characteristic action                                |
 | `apps/web`                                | `@synapsed/web`, SolidJS 2 static CSR dashboard; `dist/client` embedded by daemon                                                                            |
 | `apps/macos-tray`                         | `synapsed-macos-tray`, native menu-bar client, no hardware owner                                                                                             |
-| `apps/raycast`                            | Unscoped `synapsed-raycast`, one Devices view command and typed forms                                                                                        |
 | `apps/omarchy`                            | Omarchy shell bar-widget plugin `sergey-tihon.synapsed`; plain QML/JS outside npm/Cargo workspaces; API client via installed `synapsectl`, no hardware owner |
 | `drivers/generic-ddc`                     | External `plugin.json`, `driver.lua`, reusable `monitor.lua`; standard brightness policy                                                                     |
 | `drivers/benq-rd280u`                     | External specialized Lua driver importing generic monitor logic                                                                                              |
@@ -37,7 +36,7 @@ Keep the Stream Deck client in `apps/streamdeck`, separate from native transport
 
 Rust uses edition 2024, resolver 3, the workspace Rust version and license declared in its manifest; include both standard license texts. Register real implementations only, not empty future members. Platform-neutral host/client/CLI packages are default members. The real macOS tray is a workspace member built explicitly on macOS and excluded from Linux workspace build/test selection. Targets are Apple Silicon macOS and Linux x86_64; Intel macOS and Windows are not newly promised.
 
-Root npm workspaces are exactly `packages/client`, `apps/web`, `apps/streamdeck`, `apps/raycast`, using npm and one root lockfile, not nested locks, pnpm, Bun, Turbo, Nx or just. `apps/omarchy` is not an npm workspace; its pure model test runs from root `npm test`. Developer Node requirement is declared in the root manifest. Keep Stream Deck SDK dependencies exactly pinned in the manifest and lockfile, with local sdpi-components and its license notices. Preserve Rollup module output, Node builtins, local SDK, watch restart and emitted `bin/package.json`. Root commands orchestrate current-host components; source workflows belong in `CONTRIBUTE.md`. Raycast's SDK-specific temporary canonical-lock alias and missing-tsc symlink accommodation do not establish a second lockfile.
+Root npm workspaces are exactly `packages/client`, `apps/web`, `apps/streamdeck`, using npm and one root lockfile, not nested locks, pnpm, Bun, Turbo, Nx or just. `apps/omarchy` is not an npm workspace; its pure model test runs from root `npm test`. Developer Node requirement is declared in the root manifest. Keep Stream Deck SDK dependencies exactly pinned in the manifest and lockfile, with local sdpi-components and its license notices. Preserve Rollup module output, Node builtins, local SDK, watch restart and emitted `bin/package.json`. Root commands orchestrate current-host components; source workflows belong in `CONTRIBUTE.md`.
 
 Dependencies flow as follows:
 
@@ -49,7 +48,7 @@ Dependencies flow as follows:
 - Daemon composes these components. Rust/TS clients and all UI consumers never depend on core, plugins or native transport.
 - Device kinds/characteristics are driver-declared data. New deployed drivers using available capabilities require no host/client rebuild; a genuinely new transport requires a Rust capability implementation.
 
-Ignore nested plugin `bin`/`logs`, Rust `target`, web/Raycast `dist`, generated Raycast environment types, root release `dist`, local `.env`/`.env.*` except sanitized examples, and `*.token`/`*.key`. Never ignore either root lockfile. Ignore rules do not authorize credentials in the repository or artifacts.
+Ignore nested plugin `bin`/`logs`, Rust `target`, web `dist`, root release `dist`, local `.env`/`.env.*` except sanitized examples, and `*.token`/`*.key`. Never ignore either root lockfile. Ignore rules do not authorize credentials in the repository or artifacts.
 
 ## Local milestone contracts
 
@@ -73,4 +72,4 @@ The Stream Deck cutover intentionally replaces the historical `com.sergey-tihon.
 
 ## Evidence boundary
 
-Hardware-free transport/Lua/API/client tests, no-package daemon smoke, native surface exercises and safely restored physical hardware checks are different evidence classes. A compile, fixture or browser launch cannot establish tray/Stream Deck/Raycast rendering or physical DDC behavior. Raycast metadata needs the user's real public Raycast username, not an invented GitHub/display-name substitute. Private IOKit EDID symbol availability and minimum-OS target-bound acquisition remain hardware verification questions. Unsigned/unnotarized archives must remain labeled as such.
+Hardware-free transport/Lua/API/client tests, no-package daemon smoke, native surface exercises and safely restored physical hardware checks are different evidence classes. A compile, fixture or browser launch cannot establish tray/Stream Deck rendering or physical DDC behavior. Private IOKit EDID symbol availability and minimum-OS target-bound acquisition remain hardware verification questions. Unsigned/unnotarized archives must remain labeled as such.
