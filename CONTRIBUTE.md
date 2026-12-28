@@ -8,7 +8,7 @@ See the [repository ownership/dependency map](docs/specs/0000-repository.md), [L
 
 ## Toolchain and repository commands
 
-Use Node.js 24+, npm and Rust 1.90+. Keep the canonical root `package-lock.json` and `Cargo.lock`; do not add nested dependency locks. Supported native build hosts are Apple Silicon macOS and Linux x86_64. macOS needs the Apple SDK/Xcode Command Line Tools; the build selector sets `MACOSX_DEPLOYMENT_TARGET=12.0`. Linux native Bluetooth builds also need `pkg-config` and `libdbus-1` development files (Debian/Ubuntu: `pkg-config libdbus-1-dev`). The macOS-only tray is excluded from Linux Cargo test selection.
+Use Node.js 24+, npm and Rust 1.92+. Keep the canonical root `package-lock.json` and `Cargo.lock`; do not add nested dependency locks. Supported native build hosts are Apple Silicon macOS and Linux x86_64. macOS needs the Apple SDK/Xcode Command Line Tools; the build selector sets `MACOSX_DEPLOYMENT_TARGET=12.0`. Linux native Bluetooth builds also need `pkg-config` and `libdbus-1` development files (Debian/Ubuntu: `pkg-config libdbus-1-dev`). The macOS-only tray is excluded from Linux Cargo test selection.
 
 From the repository root:
 

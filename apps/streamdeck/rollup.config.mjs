@@ -1,7 +1,7 @@
 import commonjs from "@rollup/plugin-commonjs";
 import nodeResolve from "@rollup/plugin-node-resolve";
 import terser from "@rollup/plugin-terser";
-import typescript from "@rollup/plugin-typescript";
+import swc from "@rollup/plugin-swc";
 import path from "node:path";
 import url from "node:url";
 import { readFileSync } from "node:fs";
@@ -20,13 +20,26 @@ export default {
   },
   plugins: [
     {
+      name: "resolve-ts-extension",
+      async resolveId(source, importer) {
+        if (!importer || !source.endsWith(".js")) return;
+        return (
+          (await this.resolve(source, importer, { skipSelf: true })) ??
+          this.resolve(`${source.slice(0, -3)}.ts`, importer, { skipSelf: true })
+        );
+      },
+    },
+    {
       name: "watch-manifest",
       buildStart() {
         this.addWatchFile(`${sdPlugin}/manifest.json`);
         this.addWatchFile(url.fileURLToPath(notices));
       },
     },
-    typescript({ mapRoot: isWatching ? "./" : undefined }),
+    swc({
+      include: "src/**/*.ts",
+      swc: { jsc: { target: "es2022", parser: { syntax: "typescript" } }, sourceMaps: isWatching },
+    }),
     nodeResolve({ browser: false, exportConditions: ["node"], preferBuiltins: true }),
     commonjs(),
     !isWatching && terser(),

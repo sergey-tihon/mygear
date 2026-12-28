@@ -4,28 +4,85 @@
  * Machine-readable category describing an API error.
  */
 export type ErrorCode =
+  /**
+   * The request could not be parsed or otherwise violates the API contract.
+   */
   | "invalid_request"
+  /**
+   * The request origin is not allowed.
+   */
   | "forbidden_origin"
+  /**
+   * The request host is not allowed.
+   */
   | "forbidden_host"
+  /**
+   * The requested device does not exist.
+   */
   | "unknown_device"
+  /**
+   * The requested driver does not exist.
+   */
   | "unknown_driver"
+  /**
+   * The requested characteristic does not exist.
+   */
   | "unknown_characteristic"
+  /**
+   * The request identifies more than one device.
+   */
   | "ambiguous_device"
+  /**
+   * The requested driver operation conflicts with current ownership.
+   */
   | "driver_conflict"
+  /**
+   * The requested operation is not supported.
+   */
   | "unsupported_operation"
+  /**
+   * A supplied value is invalid.
+   */
   | "invalid_value"
+  /**
+   * The operation is not permitted.
+   */
   | "permission_denied"
+  /**
+   * The requested device is unavailable.
+   */
   | "device_unavailable"
+  /**
+   * A DDC transport operation failed.
+   */
   | "ddc_error"
+  /**
+   * A Bluetooth transport operation failed.
+   */
   | "bluetooth_error"
+  /**
+   * A driver plugin operation failed.
+   */
   | "plugin_error"
+  /**
+   * The requested capability is not supported.
+   */
   | "unsupported_capability"
+  /**
+   * The operation could not proceed because the service is busy.
+   */
   | "busy"
+  /**
+   * The operation exceeded its deadline.
+   */
   | "timeout";
 /**
  * Metadata describing the shape and constraints of a characteristic value.
  */
 export type CharacteristicSpec =
+  /**
+   * Numeric value with optional bounds, step, integer restriction, and unit.
+   */
   | {
       /**
        * Whether values must be integral.
@@ -50,10 +107,16 @@ export type CharacteristicSpec =
       unit: string | null;
       [k: string]: unknown | undefined;
     }
+  /**
+   * Boolean value.
+   */
   | {
       kind: "boolean";
       [k: string]: unknown | undefined;
     }
+  /**
+   * One value selected from a bounded set of options.
+   */
   | {
       kind: "enum";
       /**
@@ -65,6 +128,9 @@ export type CharacteristicSpec =
       options: EnumOption[];
       [k: string]: unknown | undefined;
     }
+  /**
+   * Text value with a maximum character count.
+   */
   | {
       kind: "string";
       /**
@@ -73,6 +139,9 @@ export type CharacteristicSpec =
       maxLength: number;
       [k: string]: unknown | undefined;
     }
+  /**
+   * Write-only action without a stored value.
+   */
   | {
       kind: "action";
       [k: string]: unknown | undefined;
@@ -80,7 +149,19 @@ export type CharacteristicSpec =
 /**
  * Availability state of a characteristic observation.
  */
-export type CharacteristicStatus = "ok" | "unavailable" | "error";
+export type CharacteristicStatus =
+  /**
+   * The characteristic has a valid current observation.
+   */
+  | "ok"
+  /**
+   * The characteristic is temporarily unavailable.
+   */
+  | "unavailable"
+  /**
+   * The characteristic operation or observation failed.
+   */
+  | "error";
 /**
  * JSON-compatible value of a characteristic observation or command.
  */

@@ -8,7 +8,10 @@ mod menu;
 mod worker;
 
 #[cfg(target_os = "macos")]
-use std::time::{Duration, Instant};
+use std::{
+    sync::Arc,
+    time::{Duration, Instant},
+};
 #[cfg(target_os = "macos")]
 use tao::{
     event::{Event, StartCause},
@@ -58,9 +61,9 @@ fn main() {
     // Both libraries use a global OnceCell: register once, before native Init,
     // and never mix these handlers with their receiver() polling API.
     let menu_proxy = event_loop.create_proxy();
-    MenuEvent::set_event_handler(Some(move |event| {
+    MenuEvent::set_event_handler(Some(Arc::new(move |event| {
         let _ = menu_proxy.send_event(UiEvent::Menu(event));
-    }));
+    })));
     let tray_proxy = event_loop.create_proxy();
     TrayIconEvent::set_event_handler(Some(move |event| {
         if matches!(

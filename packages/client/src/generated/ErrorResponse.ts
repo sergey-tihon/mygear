@@ -4,23 +4,77 @@
  * Machine-readable category describing an API error.
  */
 export type ErrorCode =
+  /**
+   * The request could not be parsed or otherwise violates the API contract.
+   */
   | "invalid_request"
+  /**
+   * The request origin is not allowed.
+   */
   | "forbidden_origin"
+  /**
+   * The request host is not allowed.
+   */
   | "forbidden_host"
+  /**
+   * The requested device does not exist.
+   */
   | "unknown_device"
+  /**
+   * The requested driver does not exist.
+   */
   | "unknown_driver"
+  /**
+   * The requested characteristic does not exist.
+   */
   | "unknown_characteristic"
+  /**
+   * The request identifies more than one device.
+   */
   | "ambiguous_device"
+  /**
+   * The requested driver operation conflicts with current ownership.
+   */
   | "driver_conflict"
+  /**
+   * The requested operation is not supported.
+   */
   | "unsupported_operation"
+  /**
+   * A supplied value is invalid.
+   */
   | "invalid_value"
+  /**
+   * The operation is not permitted.
+   */
   | "permission_denied"
+  /**
+   * The requested device is unavailable.
+   */
   | "device_unavailable"
+  /**
+   * A DDC transport operation failed.
+   */
   | "ddc_error"
+  /**
+   * A Bluetooth transport operation failed.
+   */
   | "bluetooth_error"
+  /**
+   * A driver plugin operation failed.
+   */
   | "plugin_error"
+  /**
+   * The requested capability is not supported.
+   */
   | "unsupported_capability"
+  /**
+   * The operation could not proceed because the service is busy.
+   */
   | "busy"
+  /**
+   * The operation exceeded its deadline.
+   */
   | "timeout";
 
 /**
