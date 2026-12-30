@@ -1,8 +1,8 @@
 //! The worker carries only owned protocol data. No native menu handle leaves main.
 use crate::{UiEvent, menu::CommandBinding};
+use mygear_api::Snapshot;
+use mygear_client::{Client, ClientError, ClientEvent, config, reconnect_delay};
 use std::sync::{Arc, Mutex, MutexGuard};
-use synapsed_api::Snapshot;
-use synapsed_client::{Client, ClientError, ClientEvent, config, reconnect_delay};
 use tao::event_loop::EventLoopProxy;
 use tokio::sync::{mpsc, watch};
 use url::Url;
@@ -200,7 +200,7 @@ impl Worker {
         let endpoint = match config::load_endpoint(None, None) {
             Ok(endpoint) => endpoint,
             Err(error) => {
-                eprintln!("Synapsed tray: {error}");
+                eprintln!("MyGear tray: {error}");
                 mailbox.update(|view| {
                     view.connection = Connection::Incompatible;
                     view.error = Some(error.to_string());
@@ -216,7 +216,7 @@ impl Worker {
         let worker_endpoint = endpoint.clone();
         let failure_mailbox = mailbox.clone();
         let thread = std::thread::Builder::new()
-            .name("synapsed-tray-client".into())
+            .name("mygear-tray-client".into())
             .spawn(move || {
                 let runtime = match tokio::runtime::Builder::new_current_thread()
                     .enable_all()
@@ -263,7 +263,7 @@ impl Worker {
         if let Some(thread) = self.thread.take() {
             // Called only after is_finished, never a blocking shutdown join.
             if thread.join().is_err() {
-                eprintln!("Synapsed tray: client worker stopped unexpectedly.");
+                eprintln!("MyGear tray: client worker stopped unexpectedly.");
             }
         }
     }

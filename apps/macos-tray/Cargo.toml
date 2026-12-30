@@ -1,5 +1,5 @@
 [package]
-name = "synapsed-macos-tray"
+name = "mygear-macos-tray"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,12 +9,12 @@ license.workspace = true
 workspace = true
 
 [[bin]]
-name = "synapsed-macos-tray"
+name = "mygear-macos-tray"
 path = "src/main.rs"
 
 [target.'cfg(target_os = "macos")'.dependencies]
-synapsed-api = { path = "../../crates/synapsed-api" }
-synapsed-client = { path = "../../crates/synapsed-client" }
+mygear-api = { path = "../../crates/mygear-api" }
+mygear-client = { path = "../../crates/mygear-client" }
 tokio.workspace = true
 url.workspace = true
 tray-icon = { version = "=0.29.0", default-features = false }

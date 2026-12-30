@@ -10,8 +10,8 @@ import "Model.js" as Model
 Panel {
   id: root
 
-  moduleName: "sergey-tihon.synapsed"
-  ipcTarget: "sergey-tihon.synapsed"
+  moduleName: "sergey-tihon.mygear"
+  ipcTarget: "sergey-tihon.mygear"
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 
@@ -50,7 +50,7 @@ Panel {
     var args = Model.commandArgs(endpoint, op, deviceId, characteristicId, argument);
     var process = commandProcess.createObject(root, { command: args, rowKey: key });
     if (!process) {
-      finishCommand(key, 1, "Could not start synapsectl.");
+      finishCommand(key, 1, "Could not start gear.");
       return;
     }
     process.running = true;
@@ -120,23 +120,23 @@ Panel {
           root.connection = "online";
           root.lastError = "";
         } else {
-          root.lastError = "Unexpected synapsectl watch output.";
+          root.lastError = "Unexpected gear watch output.";
         }
       }
     }
     stderr: SplitParser {
       onRead: function(line) {
         root.lastError = line;
-        if (line.indexOf("synapsectl: disconnected") === 0) {
+        if (line.indexOf("gear: disconnected") === 0) {
           root.connection = "offline";
-        } else if (line.indexOf("synapsectl: connecting") === 0 && !root.snapshot) {
+        } else if (line.indexOf("gear: connecting") === 0 && !root.snapshot) {
           root.connection = "connecting";
         }
       }
     }
     onExited: function(code) {
       root.connection = root.snapshot ? "offline" : "failed";
-      if (!root.lastError) root.lastError = "synapsectl is not installed in PATH or failed to start.";
+      if (!root.lastError) root.lastError = "gear is not installed in PATH or failed to start.";
       if (root.endpoint !== "") restartWatch.start();
     }
   }
@@ -183,7 +183,7 @@ Panel {
         spacing: Style.space(10)
 
         Text {
-          text: "Synapsed"
+          text: "MyGear"
           color: Commons.Color.popups.text
           font.family: Style.font.family
           font.pixelSize: Style.font.title
@@ -191,10 +191,10 @@ Panel {
         }
         Text {
           width: parent.width
-          text: root.connection === "online" ? "Online · " + (root.snapshot && root.snapshot.node ? root.snapshot.node.name : "Synapsed")
+          text: root.connection === "online" ? "Online · " + (root.snapshot && root.snapshot.node ? root.snapshot.node.name : "MyGear")
             : root.connection === "connecting" ? "Connecting…"
             : root.connection === "offline" ? "Offline — showing last observed values (stale)"
-            : root.connection === "failed" ? "synapsectl unavailable — " + root.lastError
+            : root.connection === "failed" ? "gear unavailable — " + root.lastError
             : "Invalid endpoint setting"
           color: Commons.Color.popups.text
           wrapMode: Text.Wrap

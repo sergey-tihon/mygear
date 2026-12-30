@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [solid()],
   base: "./",
   build: {
-    outDir: "../com.sergey-tihon.synapsed.sdPlugin/bin/inspector",
+    outDir: "../com.sergey-tihon.mygear.sdPlugin/bin/inspector",
     emptyOutDir: true,
     rollupOptions: {
       output: {

@@ -1,5 +1,5 @@
 {
-  "name": "@synapsed/streamdeck",
+  "name": "@mygear/streamdeck",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,17 +11,17 @@
     "build": "tsc --noEmit && rollup -c && vite build -c inspector/vite.config.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p inspector/tsconfig.json",
     "test": "vitest run",
-    "link": "streamdeck link ./com.sergey-tihon.synapsed.sdPlugin",
-    "restart": "streamdeck restart com.sergey-tihon.synapsed",
-    "validate": "streamdeck validate ./com.sergey-tihon.synapsed.sdPlugin",
+    "link": "streamdeck link ./com.sergey-tihon.mygear.sdPlugin",
+    "restart": "streamdeck restart com.sergey-tihon.mygear",
+    "validate": "streamdeck validate ./com.sergey-tihon.mygear.sdPlugin",
     "pack": "node ../../scripts/workspace.mjs pack-plugin",
-    "watch:plugin": "rollup -c -w --watch.onEnd=\"streamdeck restart com.sergey-tihon.synapsed\"",
+    "watch:plugin": "rollup -c -w --watch.onEnd=\"streamdeck restart com.sergey-tihon.mygear\"",
     "watch:inspector": "vite build --watch -c inspector/vite.config.ts",
     "watch": "npm run watch:plugin & npm run watch:inspector"
   },
   "dependencies": {
     "@elgato/streamdeck": "3.0.9",
-    "@synapsed/client": "0.1.0",
+    "@mygear/client": "0.1.0",
     "smol-toml": "1.9.1"
   },
   "devDependencies": {

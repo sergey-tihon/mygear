@@ -1,12 +1,14 @@
-# Contributing to Synapsed
+# Contributing to MyGear
 
 ## Architecture and ownership
 
-Synapsed has one Rust user daemon, external trusted Lua drivers and metadata-driven local clients. Rust owns native transports, endpoint leases and lifecycle; Lua declares devices/characteristics and implements hardware policy. Clients use the generated device-neutral HTTP/WebSocket contract and never acquire hardware. The separate `synapsed-inventory` crate passively collects OS hardware records and derives a privacy-bounded topology; the daemon merges it with its existing DDC scan cache and driver bindings. New drivers using existing capabilities deploy without a host/client rebuild; new transports require a Rust capability implementation.
+MyGear has one Rust user daemon, external trusted Lua drivers and metadata-driven local clients. Rust owns native transports, endpoint leases and lifecycle; Lua declares devices/characteristics and implements hardware policy. Clients use the generated device-neutral HTTP/WebSocket contract and never acquire hardware. The separate `mygear-inventory` crate passively collects OS hardware records and derives a privacy-bounded topology; the daemon merges it with its existing DDC scan cache and driver bindings. New drivers using existing capabilities deploy without a host/client rebuild; new transports require a Rust capability implementation.
 
 [openspec/specs](openspec/specs/) is the project's design documentation, managed with [OpenSpec](https://openspec.dev/). It covers [architecture](openspec/specs/architecture/repository/spec.md), [key decisions](openspec/specs/decisions/), [protocols](openspec/specs/protocols/), the [daemon](openspec/specs/daemon/), [devices](openspec/specs/devices/), [apps](openspec/specs/apps/) and [distribution](openspec/specs/distribution/). Propose behaviour changes in `openspec/changes` and check them with `openspec validate --all --strict`. Security-device, system-metric, agent, network and Home Assistant areas remain reserved; the opt-in IKEA IDÅSEN Bluetooth driver is shipped.
 
 ## Toolchain and repository commands
+
+The target repository is [`Sergey-Tihon/mygear`](https://github.com/Sergey-Tihon/mygear). The hosted rename is a maintainer-coordinated operation, not a build step. After the new URL is live, check `git remote -v` and update your clone's `origin` if needed. Rename a local checkout folder only while it is inactive.
 
 Use Node.js 26+ (the current LTS), npm and Rust 1.92+. The Stream Deck plugin is the exception at run time: Stream Deck supplies its own Node.js, so the plugin manifest, `@tsconfig/node24` and `@types/node` stay on 24 until Stream Deck ships a newer runtime. Keep the canonical root `package-lock.json` and `Cargo.lock`; do not add nested dependency locks. Supported native build hosts are Apple Silicon macOS and Linux x86_64. macOS needs the Apple SDK/Xcode Command Line Tools; the build selector sets `MACOSX_DEPLOYMENT_TARGET=12.0`. Linux native Bluetooth builds also need `pkg-config` and `libdbus-1` development files (Debian/Ubuntu: `pkg-config libdbus-1-dev`). The macOS-only tray is excluded from Linux Cargo test selection.
 
@@ -58,19 +60,19 @@ discovery_interval_ms = 5000
 
 ```sh
 # macOS example; substitute the native target on Linux:
-target/aarch64-apple-darwin/debug/synapsed --config /absolute/path/to/dev-config.toml
-target/aarch64-apple-darwin/debug/synapsectl --endpoint http://127.0.0.1:24817 --json devices
-target/aarch64-apple-darwin/debug/synapsectl --endpoint http://127.0.0.1:24817 watch
+target/aarch64-apple-darwin/debug/mygeard --config /absolute/path/to/dev-config.toml
+target/aarch64-apple-darwin/debug/gear --endpoint http://127.0.0.1:24817 --json devices
+target/aarch64-apple-darwin/debug/gear --endpoint http://127.0.0.1:24817 watch
 ```
 
 ```sh
 # Linux x86_64 example:
-target/x86_64-unknown-linux-gnu/debug/synapsed --config /absolute/path/to/dev-config.toml
-target/x86_64-unknown-linux-gnu/debug/synapsectl --endpoint http://127.0.0.1:24817 --json devices
-target/x86_64-unknown-linux-gnu/debug/synapsectl --endpoint http://127.0.0.1:24817 watch
+target/x86_64-unknown-linux-gnu/debug/mygeard --config /absolute/path/to/dev-config.toml
+target/x86_64-unknown-linux-gnu/debug/gear --endpoint http://127.0.0.1:24817 --json devices
+target/x86_64-unknown-linux-gnu/debug/gear --endpoint http://127.0.0.1:24817 watch
 ```
 
-Installed drivers access real hardware. Do not point the daemon at the entire checkout `drivers/` directory: it includes experimental packages. For hardware-free exploration select an existing empty temporary directory instead; an empty catalog must not start native DDC discovery. Never run this daemon alongside another hardware writer on the same monitor. Packages and private settings load only at startup: restart after Lua/manifest/settings/install/remove/disable changes. No embedded driver defaults or hot reload exist.
+Without explicit config, driver or state paths, `mygeard` uses `config.toml`, `drivers/` and private state under `mygear/` in the resolved XDG config, data and state roots respectively. Installed drivers access real hardware. Do not point the daemon at the entire checkout `drivers/` directory: it includes experimental packages. For hardware-free exploration select an existing empty temporary directory instead; an empty catalog must not start native DDC discovery. Never run this daemon alongside another hardware writer on the same monitor. Packages and private settings load only at startup: restart after Lua/manifest/settings/install/remove/disable changes. No embedded driver defaults or hot reload exist.
 
 For web development, the configured daemon must listen on **24816**, because the fixed Vite API/WebSocket proxy targets `127.0.0.1:24816`:
 
@@ -83,9 +85,9 @@ Allow the exact `http://localhost:3000` development Origin in that isolated daem
 
 ### Experimental immurok IK-1 battery trial
 
-This package is available only from source. An Apple Silicon macOS trial read the battery while the IK-1 already had a system Bluetooth connection. Linux battery reads and companion-app authentication behavior remain unverified. On macOS Synapsed only cancels its own CoreBluetooth attachments, but the trial can still affect Bluetooth availability; make sure a separate login method works before trying it. Do not change pairing or credentials to get a reading.
+This package is available only from source. An Apple Silicon macOS trial read the battery while the IK-1 already had a system Bluetooth connection. Linux battery reads and companion-app authentication behavior remain unverified. On macOS MyGear only cancels its own CoreBluetooth attachments, but the trial can still affect Bluetooth availability; make sure a separate login method works before trying it. Do not change pairing or credentials to get a reading.
 
-From the checkout root, after building the server, stop any other Synapsed instance and copy only this package into a private trial directory:
+From the checkout root, after building the server, stop any other hardware writer and copy only this package into a private trial directory:
 
 ```sh
 trial=$(mktemp -d)
@@ -99,10 +101,10 @@ state_dir = "state"
 directory = "drivers"
 EOF
 # macOS example; substitute x86_64-unknown-linux-gnu on Linux:
-target/aarch64-apple-darwin/debug/synapsed --config "$trial/config.toml"
+target/aarch64-apple-darwin/debug/mygeard --config "$trial/config.toml"
 ```
 
-View the battery at `http://127.0.0.1:24817` or with `synapsectl --endpoint http://127.0.0.1:24817 --json devices`. If the companion app is disrupted, stop the trial immediately. To roll back, stop the trial daemon with Ctrl-C, remove the trial copy of `immurok-ik-1`, and resume your normal Synapsed setup without it. The official immurok app remains responsible for authentication.
+View the battery at `http://127.0.0.1:24817` or with `gear --endpoint http://127.0.0.1:24817 --json devices`. If the companion app is disrupted, stop the trial immediately. To roll back, stop the trial daemon with Ctrl-C, remove the trial copy of `immurok-ik-1`, and resume your normal MyGear setup without it. The official immurok app remains responsible for authentication.
 
 ## Shared client and endpoint configuration
 
@@ -113,17 +115,17 @@ npm run api:check
 
 The TS client exports generated types and standalone validators, not browser-time schema compilation. Rust clients depend only on the public API/client crates, not native transport or plugins. Mutations are not automatically replayed; confirmed readback/observation wins over requested values.
 
-CLI precedence is `--endpoint > SYNAPSED_ENDPOINT > selected/default client config > http://127.0.0.1:24816`; `--client-config PATH` chooses an explicit file. Default client config is `$XDG_CONFIG_HOME/synapsed/client.toml`, otherwise `~/.config/synapsed/client.toml`. It contains only:
+CLI precedence is `--endpoint > MYGEAR_ENDPOINT > selected/default client config > http://127.0.0.1:24816`; `--client-config PATH` chooses an explicit file. Default client config is `$XDG_CONFIG_HOME/mygear/client.toml`, otherwise `~/.config/mygear/client.toml`. It contains only:
 
 ```toml
 endpoint = "http://127.0.0.1:24817"
 ```
 
-Stream Deck and tray use `SYNAPSED_ENDPOINT`, then default client config, then the default endpoint. A desktop app must receive the environment in its own launch context; a shell export does not change an already running app. Web uses same origin. Only loopback HTTP origins are accepted, without tokens, credentials or remote paths. See `deploy/client.example.toml` and `deploy/config.example.toml` for the separate public-client and private-daemon configuration.
+Stream Deck and tray use `MYGEAR_ENDPOINT`, then default client config, then the default endpoint. A desktop app must receive the environment in its own launch context; a shell export does not change an already running app. Web uses same origin. Only loopback HTTP origins are accepted, without tokens, credentials or remote paths. See `deploy/client.example.toml` and `deploy/config.example.toml` for the separate public-client and private-daemon configuration.
 
 ## Stream Deck from source
 
-Use Stream Deck 7.1+ on supported macOS. Remove the old Monitor Control plugin to prevent a second hardware writer; there are no old UUID/settings aliases. With the daemon running:
+Use Stream Deck 7.1+ on supported macOS. Remove older monitor-control plugins first; there are no legacy UUID or settings aliases. With the daemon running:
 
 ```sh
 npm run build:plugin
@@ -134,7 +136,7 @@ npm run validate
 npm run pack:plugin
 ```
 
-The bundle is `apps/streamdeck/com.sergey-tihon.synapsed.sdPlugin`. Add Synapsed → Key or Synapsed → Dial and explicitly bind declared IDs in the dynamic inspector; no unbound first-monitor default exists. Primary rotation uses signed ticks and metadata-supported steps. Optional same-device Dial press bindings support, for example, `moonhalo.power` toggle. Inspector catalogs flow through the plugin's shared daemon client, not another socket or hardware access. Keep action handlers, manifest controllers/encoder, layout visibility and typed inspector settings aligned. The inspector is a SolidJS app in `apps/streamdeck/inspector` and is built into the plugin bundle.
+The bundle is `apps/streamdeck/com.sergey-tihon.mygear.sdPlugin`. Add MyGear → Key or MyGear → Dial and explicitly bind declared IDs in the dynamic inspector; no unbound first-monitor default exists. Primary rotation uses signed ticks and metadata-supported steps. Optional same-device Dial press bindings support, for example, `moonhalo.power` toggle. Inspector catalogs flow through the plugin's shared daemon client, not another socket or hardware access. Keep action handlers, manifest controllers/encoder, layout visibility and typed inspector settings aligned. The inspector is a SolidJS app in `apps/streamdeck/inspector` and is built into the plugin bundle.
 
 ## macOS tray from source
 
@@ -142,29 +144,31 @@ Build on a native Apple Silicon/macOS host with the Apple SDK:
 
 ```sh
 npm run build:tray
-target/aarch64-apple-darwin/debug/synapsed-macos-tray
+target/aarch64-apple-darwin/debug/mygear-macos-tray
 npm run pack:tray
 # After extracting the archive:
-open Synapsed.app
+open MyGear.app
 ```
 
 The binary retains a windowless menu-bar item; native handles stay on the main thread and I/O runs through the shared client. Step/enum/toggle/invoke are menu commands; string/non-step numeric editors open the local web UI. Quit Tray closes only the client. Tray archives are unsigned and not notarized; building/packaging is not interactive menu-tracking evidence.
 
 ## Omarchy widget from source
 
-The widget uses the installed `synapsectl` CLI and lives outside the npm/Cargo workspaces. Copy the QML, pure model and generated brand glyph into the Omarchy plugin directory; the shell hot-reloads it:
+The widget uses the installed `gear` CLI and lives outside the npm/Cargo workspaces. Copy the QML, pure model and generated brand glyph into the Omarchy plugin directory; the shell hot-reloads it:
 
 ```sh
-mkdir -p ~/.config/omarchy/plugins/sergey-tihon.synapsed
-cp apps/omarchy/manifest.json apps/omarchy/Widget.qml apps/omarchy/Model.js apps/omarchy/BrandGlyph.qml ~/.config/omarchy/plugins/sergey-tihon.synapsed/
-omarchy plugin validate ~/.config/omarchy/plugins/sergey-tihon.synapsed
-omarchy plugin enable sergey-tihon.synapsed
+mkdir -p ~/.config/omarchy/plugins/sergey-tihon.mygear
+cp apps/omarchy/manifest.json apps/omarchy/Widget.qml apps/omarchy/Model.js apps/omarchy/BrandGlyph.qml ~/.config/omarchy/plugins/sergey-tihon.mygear/
+omarchy plugin validate ~/.config/omarchy/plugins/sergey-tihon.mygear
+omarchy plugin enable sergey-tihon.mygear
 qs log -p /usr/share/omarchy/shell -t 200
 ```
 
-Use the Linux user installer to install daemon binaries, drivers, the service template and packaged widget. It does not enable the service or change device permissions. The widget invokes only fixed `synapsectl` argv and never opens a daemon socket or touches hardware.
+Use the Linux user installer to install daemon binaries, drivers, the service template and packaged widget. It does not enable the service or change device permissions. The widget invokes `gear` with fixed arguments and never opens a daemon socket or touches hardware. Check that the widget's environment resolves `gear` to MyGear's CLI before enabling it. The popup shortcut is `omarchy-shell sergey-tihon.mygear toggle`.
 
 ## Packaging and release notes
+
+Edit the shared mark in `assets/brand/` and regenerate surface-specific icons with `npm run brand`. `npm run brand:check` detects stale outputs; inspect the monochrome mark at 16 px on light and dark backgrounds separately.
 
 `npm run build` selects current-host components; `npm run pack` creates current-host archives and SHA-256 checksums under `dist/`. Linux daemon archives include binaries, complete external driver folders (including the opt-in IKEA IDÅSEN Bluetooth package), the `omarchy/` widget, deployment templates/examples, specs and both license texts. macOS adds Stream Deck and tray artifacts. Use `deploy/systemd/install.sh` to install Linux archives as a non-root desktop user; `--idasen` opts into the Bluetooth desk driver. The installer leaves the service stopped and never changes device permissions. Follow the [README installation/service instructions](README.md) to deploy explicitly; builds do not enable services or copy drivers into your home directory.
 

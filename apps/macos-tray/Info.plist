@@ -5,13 +5,13 @@
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundleExecutable</key>
-    <string>synapsed-macos-tray</string>
+    <string>mygear-macos-tray</string>
     <key>CFBundleIdentifier</key>
-    <string>com.sergey-tihon.synapsed.tray</string>
+    <string>com.sergey-tihon.mygear.tray</string>
     <key>CFBundleName</key>
-    <string>Synapsed</string>
+    <string>MyGear</string>
     <key>CFBundleDisplayName</key>
-    <string>Synapsed</string>
+    <string>MyGear</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

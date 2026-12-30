@@ -8,7 +8,7 @@ import {
   type ClientStatus,
   type ErrorCode,
   type Snapshot,
-} from "@synapsed/client";
+} from "@mygear/client";
 import type { InspectorDevice } from "./protocol.js";
 export type InspectorSpec =
   | {

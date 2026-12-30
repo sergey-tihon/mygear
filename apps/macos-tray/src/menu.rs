@@ -1,10 +1,10 @@
 //! Main-thread-only native menus, built exclusively from public metadata.
 use crate::worker::{Connection, MAX_PENDING, Request, View, Worker};
-use std::{collections::HashMap, sync::Arc};
-use synapsed_api::{
+use mygear_api::{
     Characteristic, CharacteristicCommand, CharacteristicSpec, CharacteristicStatus,
     CharacteristicValue, DeviceStatus, DriverState, Snapshot,
 };
+use std::{collections::HashMap, sync::Arc};
 use tray_icon::{
     Icon, TrayIcon, TrayIconBuilder,
     menu::{CheckMenuItem, Menu, MenuId, MenuItem, Submenu},
@@ -136,10 +136,10 @@ impl Ui {
     pub fn new() -> Result<Self, String> {
         let menu = NativeMenu::build(None, 0)?;
         let tray = TrayIconBuilder::new()
-            .with_id("synapsed")
+            .with_id("mygear")
             .with_menu(Box::new(menu.root.clone()))
             .with_icon_templated(template_icon()?)
-            .with_tooltip("Synapsed — Connecting")
+            .with_tooltip("MyGear — Connecting")
             .with_menu_on_left_click(false)
             .with_menu_on_right_click(false)
             .build()
@@ -166,7 +166,7 @@ impl Ui {
             if self.pending.get(&key) == Some(&completion.token) {
                 self.pending.remove(&key);
                 if let Some(error) = completion.error {
-                    eprintln!("Synapsed tray: {error}");
+                    eprintln!("MyGear tray: {error}");
                     self.last_result = Some(format!("Command failed: {error}"));
                     self.errors.insert(key, error);
                 } else {
@@ -179,7 +179,7 @@ impl Ui {
             if self.pending_driver_restarts.get(&completion.driver) == Some(&completion.token) {
                 self.pending_driver_restarts.remove(&completion.driver);
                 if let Some(error) = completion.error {
-                    eprintln!("Synapsed tray: driver restart failed: {error}");
+                    eprintln!("MyGear tray: driver restart failed: {error}");
                     self.last_result = Some(format!("Driver restart failed: {error}"));
                 } else {
                     self.last_result =
@@ -227,10 +227,10 @@ impl Ui {
                 .count()
         });
         let title = if driver_errors == 0 {
-            format!("Synapsed — {}", self.connection.label())
+            format!("MyGear — {}", self.connection.label())
         } else {
             format!(
-                "Synapsed — {} · {driver_errors} driver errors",
+                "MyGear — {} · {driver_errors} driver errors",
                 self.connection.label()
             )
         };
@@ -240,7 +240,7 @@ impl Ui {
             .as_ref()
             .map_or_else(|| title.clone(), |error| format!("{title}: {error}"));
         if let Err(error) = self.tray.set_tooltip(Some(&tooltip)) {
-            eprintln!("Synapsed tray: cannot update tooltip: {error}");
+            eprintln!("MyGear tray: cannot update tooltip: {error}");
         }
         self.menu.status.set_text(text(&title));
         let detail = self.snapshot.as_ref().map_or_else(
@@ -391,7 +391,7 @@ impl Ui {
                         self.last_result =
                             Some("Command not sent: client worker is busy or stopped.".into());
                         eprintln!(
-                            "Synapsed tray: command not sent; client worker is busy or stopped."
+                            "MyGear tray: command not sent; client worker is busy or stopped."
                         );
                     }
                 }
@@ -403,7 +403,7 @@ impl Ui {
     }
     fn open(&self, endpoint: Option<&Url>, target: Option<(&str, &str)>) {
         let Some(endpoint) = endpoint else {
-            eprintln!("Synapsed tray: no valid local endpoint configured.");
+            eprintln!("MyGear tray: no valid local endpoint configured.");
             return;
         };
         let mut url = endpoint.clone();
@@ -415,7 +415,7 @@ impl Ui {
             )));
         }
         if let Err(error) = open::that_detached(url.as_str()) {
-            eprintln!("Synapsed tray: cannot open Web UI: {error}");
+            eprintln!("MyGear tray: cannot open Web UI: {error}");
         }
     }
     pub fn detach(self) {
@@ -426,7 +426,7 @@ impl Ui {
 impl NativeMenu {
     fn build(catalog: Option<Arc<Snapshot>>, generation: u64) -> Result<Self, String> {
         let root = Menu::new();
-        let status = MenuItem::new("Synapsed — Connecting", false, None);
+        let status = MenuItem::new("MyGear — Connecting", false, None);
         let detail = MenuItem::new("No snapshot received.", false, None);
         let result = MenuItem::new(
             "Commands require a current service observation.",
@@ -618,8 +618,8 @@ impl NativeMenu {
         // These actions never bind hardware. Keep Quit usable even when the
         // structure changes during tracking and characteristic IDs are retired.
         for (id, label, action) in [
-            ("synapsed:open", "Open Web UI", Action::Open),
-            ("synapsed:quit", "Quit Tray", Action::Quit),
+            ("mygear:open", "Open Web UI", Action::Open),
+            ("mygear:quit", "Quit Tray", Action::Quit),
         ] {
             let id = MenuId::new(id);
             menu.root
@@ -663,7 +663,7 @@ impl NativeMenu {
 
 fn next_id(generation: u64, sequence: &mut usize) -> MenuId {
     *sequence += 1;
-    MenuId::new(format!("synapsed:{generation}:{sequence}"))
+    MenuId::new(format!("mygear:{generation}:{sequence}"))
 }
 fn same_structure(old: Option<&Snapshot>, new: Option<&Snapshot>) -> bool {
     match (old, new) {
@@ -789,7 +789,7 @@ fn template_icon() -> Result<Icon, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use synapsed_api::{
+    use mygear_api::{
         CharacteristicAccess, CharacteristicCommand, CharacteristicValue, Device, DriverState,
         DriverStatus, NodeInfo,
     };

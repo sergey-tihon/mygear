@@ -2,10 +2,10 @@
 listen = "127.0.0.1:24816"
 allowed_origins = []
 # name defaults to the OS hostname.
-# state_dir defaults to $XDG_STATE_HOME/synapsed or ~/.local/state/synapsed.
+# state_dir defaults to $XDG_STATE_HOME/mygear or ~/.local/state/mygear.
 
 [plugins]
-# directory defaults to $XDG_DATA_HOME/synapsed/drivers or ~/.local/share/synapsed/drivers.
+# directory defaults to $XDG_DATA_HOME/mygear/drivers or ~/.local/share/mygear/drivers.
 disabled = []
 discovery_interval_ms = 5000
 # Packages are loaded on startup; installation/removal/settings changes require restart.

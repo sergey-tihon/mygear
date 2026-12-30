@@ -1160,6 +1160,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "gear"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "clap",
+ "mygear-api",
+ "mygear-client",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
 name = "generic-array"
 version = "0.14.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1962,6 +1976,155 @@ dependencies = [
  "png",
  "thiserror 2.0.27",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "mygear-api"
+version = "0.1.0"
+dependencies = [
+ "schemars",
+ "serde",
+ "serde_json",
+ "time",
+ "uuid",
+]
+
+[[package]]
+name = "mygear-bluetooth"
+version = "0.1.0"
+dependencies = [
+ "btleplug",
+ "futures-util",
+ "mygear-core",
+ "mygear-inventory",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "mygear-client"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "futures-util",
+ "mygear-api",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-tungstenite 0.30.0",
+ "toml",
+ "url",
+]
+
+[[package]]
+name = "mygear-core"
+version = "0.1.0"
+dependencies = [
+ "mygear-api",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "mygear-ddc"
+version = "0.1.0"
+dependencies = [
+ "i2cdev",
+ "libc",
+ "mygear-core",
+ "mygear-inventory",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tokio",
+]
+
+[[package]]
+name = "mygear-inventory"
+version = "0.1.0"
+dependencies = [
+ "mygear-api",
+ "objc2",
+ "objc2-core-bluetooth",
+ "objc2-core-foundation",
+ "objc2-foundation",
+ "objc2-io-bluetooth",
+ "objc2-io-kit",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "zbus",
+]
+
+[[package]]
+name = "mygear-macos-tray"
+version = "0.1.0"
+dependencies = [
+ "muda",
+ "mygear-api",
+ "mygear-client",
+ "open",
+ "tao",
+ "tokio",
+ "tray-icon",
+ "url",
+]
+
+[[package]]
+name = "mygear-plugins"
+version = "0.1.0"
+dependencies = [
+ "futures-util",
+ "libc",
+ "mlua",
+ "mygear-api",
+ "mygear-bluetooth",
+ "mygear-core",
+ "mygear-ddc",
+ "mygear-inventory",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "mygeard"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "bytes",
+ "chrono",
+ "clap",
+ "fs2",
+ "futures-util",
+ "hostname",
+ "include_dir",
+ "libc",
+ "mime_guess",
+ "mygear-api",
+ "mygear-core",
+ "mygear-ddc",
+ "mygear-inventory",
+ "mygear-plugins",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-tungstenite 0.30.0",
+ "toml",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
 ]
 
 [[package]]
@@ -2931,169 +3094,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "unicode-ident",
-]
-
-[[package]]
-name = "synapsectl"
-version = "0.1.0"
-dependencies = [
- "axum",
- "clap",
- "serde",
- "serde_json",
- "synapsed-api",
- "synapsed-client",
- "tempfile",
- "tokio",
-]
-
-[[package]]
-name = "synapsed"
-version = "0.1.0"
-dependencies = [
- "axum",
- "bytes",
- "chrono",
- "clap",
- "fs2",
- "futures-util",
- "hostname",
- "include_dir",
- "libc",
- "mime_guess",
- "reqwest",
- "serde",
- "serde_json",
- "synapsed-api",
- "synapsed-core",
- "synapsed-ddc",
- "synapsed-inventory",
- "synapsed-plugins",
- "tempfile",
- "tokio",
- "tokio-tungstenite 0.30.0",
- "toml",
- "tracing",
- "tracing-subscriber",
- "uuid",
-]
-
-[[package]]
-name = "synapsed-api"
-version = "0.1.0"
-dependencies = [
- "schemars",
- "serde",
- "serde_json",
- "time",
- "uuid",
-]
-
-[[package]]
-name = "synapsed-bluetooth"
-version = "0.1.0"
-dependencies = [
- "btleplug",
- "futures-util",
- "serde_json",
- "synapsed-core",
- "synapsed-inventory",
- "tokio",
- "tracing",
- "uuid",
-]
-
-[[package]]
-name = "synapsed-client"
-version = "0.1.0"
-dependencies = [
- "axum",
- "futures-util",
- "reqwest",
- "serde",
- "serde_json",
- "synapsed-api",
- "tempfile",
- "tokio",
- "tokio-tungstenite 0.30.0",
- "toml",
- "url",
-]
-
-[[package]]
-name = "synapsed-core"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "synapsed-api",
- "tokio",
-]
-
-[[package]]
-name = "synapsed-ddc"
-version = "0.1.0"
-dependencies = [
- "i2cdev",
- "libc",
- "serde",
- "serde_json",
- "sha2",
- "synapsed-core",
- "synapsed-inventory",
- "tokio",
-]
-
-[[package]]
-name = "synapsed-inventory"
-version = "0.1.0"
-dependencies = [
- "objc2",
- "objc2-core-bluetooth",
- "objc2-core-foundation",
- "objc2-foundation",
- "objc2-io-bluetooth",
- "objc2-io-kit",
- "serde_json",
- "sha2",
- "synapsed-api",
- "tempfile",
- "zbus",
-]
-
-[[package]]
-name = "synapsed-macos-tray"
-version = "0.1.0"
-dependencies = [
- "muda",
- "open",
- "synapsed-api",
- "synapsed-client",
- "tao",
- "tokio",
- "tray-icon",
- "url",
-]
-
-[[package]]
-name = "synapsed-plugins"
-version = "0.1.0"
-dependencies = [
- "futures-util",
- "libc",
- "mlua",
- "serde",
- "serde_json",
- "sha2",
- "synapsed-api",
- "synapsed-bluetooth",
- "synapsed-core",
- "synapsed-ddc",
- "synapsed-inventory",
- "tempfile",
- "tokio",
- "tracing",
- "uuid",
 ]
 
 [[package]]

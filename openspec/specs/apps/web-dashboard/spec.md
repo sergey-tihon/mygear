@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Provides the browser interface embedded in the daemon for state, controls, hardware topology, changes and logs.
+The MyGear dashboard is embedded in `mygeard` and provides a browser interface for state, controls, hardware topology, changes and logs.
 
 ## Requirements
 
 ### Requirement: Embedded dashboard
 
-The daemon SHALL serve the built dashboard from its own binary, without Node, external files or a CDN. A missing asset MUST return 404 rather than the index page, and a build without web assets MUST fail.
+The daemon SHALL serve the built MyGear dashboard from its own binary, without Node, external files or a CDN. A missing asset MUST return 404 rather than the index page, and a build without web assets MUST fail.
 
 #### Scenario: Relocated binary
 

@@ -7,11 +7,11 @@ import type {
   Snapshot,
   StatusResponse,
   SubscriptionCallbacks,
-  SynapsedClient,
-} from "@synapsed/client";
+  MyGearClient,
+} from "@mygear/client";
 import {
   appendChanges,
-  createSynapsedSession,
+  createMyGearSession,
   expireResultsOnRevision,
   mergeLogs,
   resetForInstance,
@@ -22,8 +22,8 @@ import SessionProvider from "../src/components/SessionProvider";
 
 const sessionMock = vi.hoisted(() => ({ callbacks: null as unknown }));
 
-vi.mock("@synapsed/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@synapsed/client")>();
+vi.mock("@mygear/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@mygear/client")>();
   return {
     ...actual,
     createClient: () =>
@@ -36,7 +36,7 @@ vi.mock("@synapsed/client", async (importOriginal) => {
           return () => {};
         },
         close() {},
-      }) as SynapsedClient,
+      }) as MyGearClient,
   };
 });
 
@@ -79,7 +79,7 @@ function change(id: string): CharacteristicChange {
 describe("session lifecycle", () => {
   it("publishes cleared command results after revision changes and daemon replacement", async () => {
     sessionMock.callbacks = null;
-    let session: ReturnType<typeof createSynapsedSession> | undefined;
+    let session: ReturnType<typeof createMyGearSession> | undefined;
     const Probe = () => {
       session = useSession();
       return null;

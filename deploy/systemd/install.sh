@@ -21,8 +21,8 @@ done
 [ "$(id -u)" -ne 0 ] || { printf '%s\n' 'Install as the desktop user, not root.' >&2; exit 1; }
 
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
-if [ ! -x "$root/bin/synapsed" ] || [ ! -x "$root/bin/synapsectl" ]; then
-  printf '%s\n' 'Run this from an extracted Synapsed Linux archive (bin/ is missing); from a checkout run npm run pack and extract dist/Synapsed-*.tar.gz.' >&2
+if [ ! -x "$root/bin/mygeard" ] || [ ! -x "$root/bin/gear" ]; then
+  printf '%s\n' 'Run this from an extracted MyGear Linux archive (bin/ is missing); from a checkout run npm run pack and extract dist/MyGear-*.tar.gz.' >&2
   exit 1
 fi
 
@@ -47,17 +47,17 @@ case "$HOME$config_home$data_home$state_home" in
     ;;
 esac
 bin_dir=$HOME/.local/bin
-drivers=$data_home/synapsed/drivers
-config=$config_home/synapsed/config.toml
+drivers=$data_home/mygear/drivers
+config=$config_home/mygear/config.toml
 # User managers always search this standard location, even when XDG_CONFIG_HOME
 # is customized in the installing shell.
-unit=$HOME/.config/systemd/user/synapsed.service
-dropin=$HOME/.config/systemd/user/synapsed.service.d/10-xdg-paths.conf
-plugin=$HOME/.config/omarchy/plugins/sergey-tihon.synapsed
+unit=$HOME/.config/systemd/user/mygeard.service
+dropin=$HOME/.config/systemd/user/mygeard.service.d/10-xdg-paths.conf
+plugin=$HOME/.config/omarchy/plugins/sergey-tihon.mygear
 
 mkdir -p "$bin_dir" "$drivers" "$(dirname "$config")" "$(dirname "$unit")" "$(dirname "$dropin")"
-install -m 0755 "$root/bin/synapsed" "$bin_dir/synapsed"
-install -m 0755 "$root/bin/synapsectl" "$bin_dir/synapsectl"
+install -m 0755 "$root/bin/mygeard" "$bin_dir/mygeard"
+install -m 0755 "$root/bin/gear" "$bin_dir/gear"
 
 install_driver() {
   driver=$1
@@ -81,7 +81,7 @@ if [ -e "$config" ]; then
 else
   (umask 077; cp "$root/deploy/config.example.toml" "$config")
 fi
-install -m 0644 "$root/deploy/systemd/synapsed.service" "$unit"
+install -m 0644 "$root/deploy/systemd/mygeard.service" "$unit"
 
 # The service manager may not inherit the installer's environment. Persist the
 # resolved XDG locations so the daemon finds the same config and drivers later.
@@ -103,7 +103,7 @@ widget_installed=0
 if [ "$no_omarchy" -eq 0 ] && [ -d "$HOME/.config/omarchy" ] && [ -f "$root/omarchy/manifest.json" ]; then
   plugin_parent=$(dirname "$plugin")
   mkdir -p "$plugin_parent"
-  staging=$plugin_parent/.sergey-tihon.synapsed.new
+  staging=$plugin_parent/.sergey-tihon.mygear.new
   rm -rf "$staging"
   cp -R "$root/omarchy" "$staging"
   rm -rf "$plugin"
@@ -139,7 +139,7 @@ if [ "$accessible_i2c" -eq 0 ]; then
 fi
 
 printf 'Installed for %s; service not started.\n' "$(id -un)"
-printf '%s\n' 'Next steps: systemctl --user enable --now synapsed.service (or systemctl --user restart synapsed.service after an upgrade).'
+printf '%s\n' 'Next steps: systemctl --user enable --now mygeard.service (or systemctl --user restart mygeard.service after an upgrade).'
 if [ "$widget_installed" -eq 1 ]; then
-  printf '%s\n' 'Enable the Omarchy widget with: omarchy plugin enable sergey-tihon.synapsed'
+  printf '%s\n' 'Enable the Omarchy widget with: omarchy plugin enable sergey-tihon.mygear'
 fi

@@ -2,7 +2,7 @@
 
 ## Why
 
-On macOS, CoreBluetooth finds the already-connected immurok IK-1 via its Battery Service but did not see it in a passive scan. Synapsed currently depends on advertisements, so the trial driver never sees the device.
+On macOS, CoreBluetooth found the already-connected immurok IK-1 via its Battery Service but did not see it in a passive scan. The daemon depended on advertisements, so the trial driver never saw the device.
 
 ## What Changes
 

@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Provides quick control of published characteristics from the macOS menu bar without owning the daemon or hardware.
+The MyGear menu-bar app provides quick control of published characteristics from the macOS menu bar without owning the daemon or hardware.
 
 ## Requirements
 
 ### Requirement: Menu-bar client
 
-The tray SHALL run as a menu-bar item with no window or Dock icon on Apple Silicon macOS. Quitting it MUST NOT stop the daemon.
+The `MyGear.app` bundle SHALL display as MyGear, use bundle ID `com.sergey-tihon.mygear.tray`, and run as a menu-bar item with no window or Dock icon on Apple Silicon macOS. Quitting it MUST NOT stop the daemon.
 
 #### Scenario: Quit Tray
 
@@ -62,7 +62,7 @@ The tray app SHALL be labelled unsigned and not notarized unless real signing cr
 
 ## Reference
 
-- The bundle identifier is `com.sergey-tihon.synapsed.tray`.
+- `MyGear.app` contains the `mygear-macos-tray` executable and uses bundle identifier `com.sergey-tihon.mygear.tray`.
 - Native menu objects stay on the main thread, and network work runs on a separate worker.
 - While a menu is open, the newest state is kept and applied when the menu closes.
 

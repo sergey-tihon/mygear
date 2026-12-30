@@ -3,9 +3,9 @@ import {
   isCommandApplicable,
   type CharacteristicCommand,
   type ClientStatus,
-  type SynapsedClient,
+  type MyGearClient,
   type Snapshot,
-} from "@synapsed/client";
+} from "@mygear/client";
 import { buildCatalog } from "./catalog.js";
 import type { InspectorRequest } from "./protocol.js";
 import { keyEligible, pressEligible, rotateEligible } from "./eligibility.js";
@@ -78,7 +78,7 @@ export class Contexts {
   private closed = false;
 
   constructor(
-    private readonly client: SynapsedClient | undefined,
+    private readonly client: MyGearClient | undefined,
     private readonly configurationError?: string,
   ) {
     this.status = client ? "disconnected" : "incompatible";

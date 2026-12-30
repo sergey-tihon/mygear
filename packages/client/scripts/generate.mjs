@@ -51,7 +51,7 @@ export class ProtocolValidationError extends Error {
   readonly schema: ApiSchemaName;
 
   constructor(schema: ApiSchemaName) {
-    super(\`Invalid Synapsed \${schema} data.\`);
+    super(\`Invalid MyGear \${schema} data.\`);
     this.name = "ProtocolValidationError";
     this.schema = schema;
   }
@@ -119,7 +119,7 @@ export async function generate(inputDirectory, outputDirectory) {
     const schema = canonicalize(JSON.parse(await readFile(path.join(input, `${root}.json`), "utf8")));
     if (schema.$schema !== draft07) throw new Error(`${root} must declare JSON Schema draft07.`);
     requireSelfContained(schema, root);
-    const key = `https://synapsed.local/schema/${root}.json`;
+    const key = `https://mygear.invalid/schema/${root}.json`;
     ajv.addSchema(schema, key);
     ajv.getSchema(key);
     validatorExports[`check${root}`] = key;

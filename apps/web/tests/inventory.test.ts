@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { InventoryDriver, InventoryNode } from "@synapsed/client";
+import type { InventoryDriver, InventoryNode } from "@mygear/client";
 import { applyFilters, driverBadge, groupByAttachment, type InventoryTreeNode } from "../src/inventory";
 import { DEFAULT_HARDWARE_FILTERS } from "../src/router";
 

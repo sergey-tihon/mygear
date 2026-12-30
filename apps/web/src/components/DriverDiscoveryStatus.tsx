@@ -1,4 +1,4 @@
-import type { Device, DriverStatus } from "@synapsed/client";
+import type { Device, DriverStatus } from "@mygear/client";
 import { driverDiscoverySummary } from "../driver-discovery";
 
 interface Props {

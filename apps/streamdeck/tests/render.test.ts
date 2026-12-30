@@ -1,4 +1,4 @@
-import type { Characteristic, ClientStatus, Device } from "@synapsed/client";
+import type { Characteristic, ClientStatus, Device } from "@mygear/client";
 import { describe, expect, it } from "vitest";
 import { inspectorReading, renderDial, renderKey } from "../src/render.js";
 import { buildCatalog } from "../src/catalog.js";
@@ -50,9 +50,9 @@ describe("Key rendering", () => {
   });
 
   it("shows configure, unsupported commands and missing command states", () => {
-    expect(key()).toBe("Synapsed\nConfigure");
+    expect(key()).toBe("MyGear\nConfigure");
     expect(key({ deviceId: "monitor", characteristicId: "brightness" })).toBe("Monitor\nBrightness\nChoose action");
-    expect(key({ title: 7 } as never)).toBe("Synapsed\nUnsupported");
+    expect(key({ title: 7 } as never)).toBe("MyGear\nUnsupported");
   });
 
   it("retains stale readings and appends pending status", () => {
@@ -70,6 +70,13 @@ describe("Key rendering", () => {
 });
 
 describe("Dial rendering", () => {
+  it("shows Configure instead of choosing a characteristic for an unbound dial", () => {
+    const output = renderDial({}, snapshot(), "connected", false);
+    expect(output.title).toBe("MyGear");
+    expect(output.current).toBe("Configure");
+    expect(output.bar.enabled).toBe(false);
+  });
+
   it("shows a title, authoritative value and bounded numeric feedback", () => {
     const output = renderDial({ deviceId: "monitor", characteristicId: "brightness" }, snapshot(), "connected", false);
     expect(output.title).toBe("Monitor · Brightness");

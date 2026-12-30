@@ -1,4 +1,4 @@
-import { characteristicSections, type ClientStatus } from "@synapsed/client";
+import { characteristicSections, type ClientStatus } from "@mygear/client";
 import { createEffect, For, Show, type Accessor } from "solid-js";
 import type { InspectorCharacteristic } from "../../../src/catalog.js";
 import type { InspectorDevice } from "../../../src/protocol.js";

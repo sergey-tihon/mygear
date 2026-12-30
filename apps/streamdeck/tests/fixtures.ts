@@ -1,4 +1,4 @@
-import type { Characteristic, Device, Snapshot } from "@synapsed/client";
+import type { Characteristic, Device, Snapshot } from "@mygear/client";
 
 export function characteristic(
   kind: "number" | "boolean" | "enum" | "string" | "action" = "number",

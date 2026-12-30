@@ -1,4 +1,4 @@
-import type { InventoryDriver, InventoryNode } from "@synapsed/client";
+import type { InventoryDriver, InventoryNode } from "@mygear/client";
 import type { HardwareFilters } from "./router";
 
 export interface InventoryTreeNode {

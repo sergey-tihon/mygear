@@ -1,4 +1,4 @@
-import { CharacteristicValueError, type CharacteristicCommand } from "@synapsed/client";
+import { CharacteristicValueError, type CharacteristicCommand } from "@mygear/client";
 import { createEffect, createSignal, For, Show, type Accessor } from "solid-js";
 import type { InspectorCharacteristic } from "../../../src/catalog.js";
 import {

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Produces consistent, checksummed and honestly labelled release artifacts for the supported platforms.
+Produces consistent, checksummed and honestly labelled MyGear release artifacts for the supported platforms.
 
 ## Requirements
 
@@ -26,7 +26,7 @@ A release SHALL require a pushed tag equal to `v` plus the four-part version. Bu
 
 ### Requirement: Daemon archive
 
-Each daemon archive SHALL contain the daemon, CLI, all shipped driver folders, service templates, example configuration, README, contributor guide and specs, both licences and third-party notices. Linux archives also contain the Omarchy widget.
+Each daemon archive SHALL contain `bin/mygeard`, `bin/gear`, all shipped driver folders, service templates, example configuration, README, contributor guide and specs, both licences and third-party notices. Linux archives also contain the Omarchy widget.
 
 #### Scenario: Linux archive extracted
 
@@ -35,7 +35,7 @@ Each daemon archive SHALL contain the daemon, CLI, all shipped driver folders, s
 
 ### Requirement: Platform artifacts
 
-A release SHALL contain exactly the macOS arm64 and Linux x86_64 daemon archives, the macOS Stream Deck plugin and the macOS tray archive, each with a SHA-256 file.
+Release artifact basenames SHALL begin with `MyGear-` and retain the version and platform suffixes. A release SHALL contain exactly the macOS arm64 and Linux x86_64 daemon archives, the macOS Stream Deck plugin and the macOS tray archive, each with a SHA-256 file.
 
 #### Scenario: Extra or missing asset
 
@@ -78,9 +78,9 @@ Artifacts SHALL NOT contain home configuration, plugin logs, credentials or raw 
 
 For version 0.1.0 the tag is `v0.1.0.0` and the artifacts are:
 
-- `Synapsed-0.1.0.0-aarch64-apple-darwin.tar.gz`
-- `Synapsed-0.1.0.0-x86_64-unknown-linux-gnu.tar.gz`
-- `Synapsed-0.1.0.0-macos-arm64.streamDeckPlugin`
-- `Synapsed-0.1.0.0-macos-arm64-tray.tar.gz`
+- `MyGear-0.1.0.0-aarch64-apple-darwin.tar.gz`
+- `MyGear-0.1.0.0-x86_64-unknown-linux-gnu.tar.gz`
+- `MyGear-0.1.0.0-macos-arm64.streamDeckPlugin`
+- `MyGear-0.1.0.0-macos-arm64-tray.tar.gz`
 
 GitHub generates the release notes, so there is no maintained changelog.

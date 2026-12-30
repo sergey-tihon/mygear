@@ -8,7 +8,7 @@ import {
   supportsStep,
   type Characteristic,
   type CharacteristicCommand,
-} from "@synapsed/client";
+} from "@mygear/client";
 import { characteristicElementId } from "./router";
 
 interface Props {

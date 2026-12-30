@@ -21,7 +21,7 @@ A read-only package with at least one name prefix MAY declare one connected serv
 
 ### Requirement: Preserve existing Bluetooth links
 
-On macOS the backend SHALL cancel only local attachments opened by Synapsed. It MUST NOT cancel an existing local link it only borrowed. If a borrowed generation changes while Synapsed is attaching, it SHALL release the resulting stale local attachment.
+On macOS the backend SHALL cancel only local attachments opened by the daemon. It MUST NOT cancel an existing local link it only borrowed. If a borrowed generation changes while the daemon is attaching, it SHALL release the resulting stale local attachment.
 
 #### Scenario: Trial daemon shuts down
 

@@ -27,9 +27,9 @@ Source: [upstream immurok protocol](https://github.com/immurok/immurok/blob/main
 
 ## Risks / Trade-offs
 
-- The platform may hide Battery Level, require pairing, or share a link that Synapsed can inadvertently drop. Fail without requesting pairing or using a fallback. Keep the driver source-only and stop the trial at the first sign of interference.
+- The platform may hide Battery Level, require pairing, or share a link that MyGear can inadvertently drop. Fail without requesting pairing or using a fallback. Keep the driver source-only and stop the trial at the first sign of interference.
 - Firmware may advertise a different name. Ignore it unless a later change documents and verifies that variant; do not broaden matching based on the Battery Service alone.
 
 ## Migration Plan
 
-No migration or default installation. For a controlled trial, use an isolated config and driver directory with only this package, avoid running a second Synapsed hardware owner, and have a working alternate login before connecting. To roll back, stop the trial daemon and remove the manually installed package before restarting Synapsed. Do not edit the existing immurok pairing or login setup.
+No migration or default installation. For a controlled trial, use an isolated config and driver directory with only this package, avoid running a second MyGear hardware owner, and have a working alternate login before connecting. To roll back, stop the trial daemon and remove the manually installed package before restarting MyGear. Do not edit the existing immurok pairing or login setup.

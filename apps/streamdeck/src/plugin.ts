@@ -1,15 +1,15 @@
 import streamDeck from "@elgato/streamdeck";
-import { createClient, type SynapsedClient } from "@synapsed/client";
+import { createClient, type MyGearClient } from "@mygear/client";
 import { DialAction, KeyAction } from "./actions.js";
 import { loadEndpoint } from "./config.js";
 import { Contexts } from "./contexts.js";
 
-let client: SynapsedClient | undefined;
+let client: MyGearClient | undefined;
 let configurationError: string | undefined;
 try {
   client = createClient({ baseUrl: await loadEndpoint() });
 } catch (error) {
-  configurationError = error instanceof Error ? error.message : "Invalid Synapsed client configuration.";
+  configurationError = error instanceof Error ? error.message : "Invalid MyGear client configuration.";
   streamDeck.logger.error(configurationError);
 }
 const contexts = new Contexts(client, configurationError);

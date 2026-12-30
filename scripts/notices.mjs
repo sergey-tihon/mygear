@@ -16,7 +16,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const output = join(root, "THIRD-PARTY-NOTICES.txt");
 const licenseFile = /^(licen[cs]e|copying|copyright|notice|unlicense)([-._].*)?$/i;
 
-const header = `Synapsed third-party notices
+const header = `MyGear third-party notices
 ============================
 
 Project source is MIT OR Apache-2.0. Third-party components retain their own
@@ -190,7 +190,7 @@ async function check() {
 }
 
 async function generate() {
-  const cache = await mkdtemp(join(tmpdir(), "synapsed-notices-"));
+  const cache = await mkdtemp(join(tmpdir(), "mygear-notices-"));
   try {
     const sections = [header, ...(await rustEntries()), ...(await javascriptEntries(cache))];
     await writeFile(output, `${sections.join("\n")}`);

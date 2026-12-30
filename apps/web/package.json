@@ -1,5 +1,5 @@
 {
-  "name": "@synapsed/web",
+  "name": "@mygear/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@synapsed/client": "0.1.0",
+    "@mygear/client": "0.1.0",
     "solid-js": "2.0.6",
     "@solidjs/web": "2.0.6"
   },

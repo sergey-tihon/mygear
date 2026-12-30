@@ -16,7 +16,7 @@ export default function App() {
         <div class="brand">
           <img class="brand-mark" src={brandMark} alt="" width="40" height="40" />
           <div>
-            <strong>Synapsed</strong>
+            <strong>MyGear</strong>
             <small>Local characteristic controls</small>
           </div>
         </div>

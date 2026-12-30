@@ -1,5 +1,5 @@
 import { createSignal, For, Show } from "solid-js";
-import { formatCharacteristicValue, type CharacteristicChange } from "@synapsed/client";
+import { formatCharacteristicValue, type CharacteristicChange } from "@mygear/client";
 import { href } from "../router";
 import { matchesEntrySearch } from "../entry-search";
 import { useSession } from "../session";

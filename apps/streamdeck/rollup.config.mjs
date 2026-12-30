@@ -7,7 +7,7 @@ import url from "node:url";
 import { readFileSync } from "node:fs";
 
 const isWatching = !!process.env.ROLLUP_WATCH;
-const sdPlugin = "com.sergey-tihon.synapsed.sdPlugin";
+const sdPlugin = "com.sergey-tihon.mygear.sdPlugin";
 const notices = new URL("../../THIRD-PARTY-NOTICES.txt", import.meta.url);
 
 export default {

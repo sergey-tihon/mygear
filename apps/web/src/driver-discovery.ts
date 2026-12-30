@@ -1,4 +1,4 @@
-import type { DeviceStatus, DriverState } from "@synapsed/client";
+import type { DeviceStatus, DriverState } from "@mygear/client";
 
 export interface DriverDiscoverySummary {
   message: string;

@@ -1,5 +1,5 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, Show, untrack } from "solid-js";
-import type { InventoryNodeKind } from "@synapsed/client";
+import type { InventoryNodeKind } from "@mygear/client";
 import type { InventoryTreeNode } from "../inventory";
 import { href } from "../router";
 import DriverBadge from "./DriverBadge";

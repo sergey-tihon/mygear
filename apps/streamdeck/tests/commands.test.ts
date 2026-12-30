@@ -1,4 +1,4 @@
-import { CharacteristicValueError, type Characteristic } from "@synapsed/client";
+import { CharacteristicValueError, type Characteristic } from "@mygear/client";
 import { describe, expect, it } from "vitest";
 import { commandForMode, commandModes, initialCommand, modeOf, parseSetValue } from "../src/commands.js";
 import { inspectorCharacteristic } from "../src/catalog.js";

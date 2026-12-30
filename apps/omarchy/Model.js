@@ -105,24 +105,24 @@ function tooltip(connection, snapshot, problems) {
   var text;
   if (connection === "online") {
     var count = snapshot && Array.isArray(snapshot.devices) ? snapshot.devices.length : 0;
-    text = "Synapsed — Online · " + count + " device" + (count === 1 ? "" : "s");
-  } else if (connection === "connecting") text = "Synapsed — Connecting";
-  else if (connection === "offline") text = "Synapsed — Offline (stale)";
-  else if (connection === "failed") text = "Synapsed — synapsectl unavailable";
-  else text = "Synapsed — Invalid endpoint setting";
+    text = "MyGear — Online · " + count + " device" + (count === 1 ? "" : "s");
+  } else if (connection === "connecting") text = "MyGear — Connecting";
+  else if (connection === "offline") text = "MyGear — Offline (stale)";
+  else if (connection === "failed") text = "MyGear — gear unavailable";
+  else text = "MyGear — Invalid endpoint setting";
   if (problems && problems.length)
     text += " · " + problems.length + " driver error" + (problems.length === 1 ? "" : "s");
   return text;
 }
 
 function commandArgs(endpoint, op, deviceId, characteristicId, argument) {
-  var args = ["synapsectl", "--endpoint", endpoint, "--json", op, deviceId, characteristicId];
+  var args = ["gear", "--endpoint", endpoint, "--json", op, deviceId, characteristicId];
   if (op === "set" || op === "step") args.push(String(argument));
   return args;
 }
 
 function watchArgs(endpoint) {
-  return ["synapsectl", "--endpoint", endpoint, "--json", "watch"];
+  return ["gear", "--endpoint", endpoint, "--json", "watch"];
 }
 
 function characteristicSections(device) {

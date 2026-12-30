@@ -1,0 +1,30 @@
+[package]
+name = "mygear-plugins"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+mygear-api = { path = "../mygear-api" }
+mygear-core = { path = "../mygear-core" }
+mygear-ddc = { path = "../mygear-ddc" }
+mygear-bluetooth = { path = "../mygear-bluetooth" }
+mygear-inventory = { path = "../mygear-inventory" }
+mlua = { version = "=0.12.3", features = ["lua54", "vendored", "async", "serde"] }
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+futures-util.workspace = true
+tracing.workspace = true
+libc.workspace = true
+sha2.workspace = true
+uuid = "1"
+
+[dev-dependencies]
+mygear-ddc = { path = "../mygear-ddc", features = ["test-support"] }
+mygear-bluetooth = { path = "../mygear-bluetooth", features = ["test-support"] }
+tempfile.workspace = true

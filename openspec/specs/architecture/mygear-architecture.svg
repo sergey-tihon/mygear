@@ -1,0 +1,191 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 752" role="img" aria-labelledby="title description">
+  <title id="title">MyGear architecture and communication protocols</title>
+  <desc id="description">
+    Clients and integrations sit above a Rust user daemon with a loopback API, state and event hub, and trusted Lua
+    driver host. Installed Lua drivers use Rust-owned communication channels to reach physical devices. Solid paths
+    show the shipped DDC/CI monitor and Bluetooth LE paths; dashed USB, network and serial device-control paths are
+    illustrative and not shipped. Home Assistant is also not shipped.
+  </desc>
+  <defs>
+    <linearGradient id="background" x2="0" y2="1">
+      <stop stop-color="#101b2a" />
+      <stop offset="1" stop-color="#07111e" />
+    </linearGradient>
+    <linearGradient id="panel" x2="0" y2="1">
+      <stop stop-color="#1c2b3c" />
+      <stop offset="1" stop-color="#101d2c" />
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 10 5 0 10z" fill="#a6bacf" />
+    </marker>
+    <style>
+      text {
+        font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+        font-size: 17px;
+        fill: #edf3fa;
+      }
+      .heading {
+        font-size: 22px;
+        font-weight: 700;
+      }
+      .label {
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .muted {
+        fill: #b7c8db;
+      }
+      .layer {
+        fill: #101c2b;
+        stroke: #536b82;
+      }
+      .box {
+        fill: url(#panel);
+        stroke: #627c96;
+      }
+      .channel {
+        fill: #12303b;
+        stroke: #59b4c9;
+      }
+      .future {
+        fill: #121e2c;
+        stroke: #75899c;
+        stroke-dasharray: 6 5;
+      }
+      .rail,
+      .link,
+      .exchange {
+        fill: none;
+        stroke: #a6bacf;
+        stroke-width: 1.5;
+      }
+      .future-path {
+        fill: none;
+        stroke: #75899c;
+        stroke-width: 1.5;
+        stroke-dasharray: 5 5;
+      }
+      .link,
+      .exchange {
+        marker-end: url(#arrow);
+      }
+      .exchange {
+        marker-start: url(#arrow);
+      }
+    </style>
+  </defs>
+  <rect width="1440" height="752" rx="18" fill="url(#background)" />
+  <rect x="12" y="12" width="1416" height="728" rx="12" fill="none" stroke="#5d9bbf" stroke-width="2" />
+
+  <rect x="26" y="26" width="1388" height="87" rx="7" class="layer" />
+  <text x="48" y="62" class="heading">Clients /</text>
+  <text x="48" y="89" class="heading">Integrations</text>
+  <g text-anchor="middle">
+    <rect x="242" y="44" width="160" height="52" rx="6" class="box" />
+    <text x="322" y="66" class="label">Local API</text>
+    <text x="322" y="87" class="muted">HTTP / WS</text>
+    <rect x="418" y="44" width="108" height="52" rx="6" class="box" />
+    <text x="472" y="76" class="label">Web UI</text>
+    <rect x="542" y="44" width="148" height="52" rx="6" class="box" />
+    <text x="616" y="76" class="label">Stream Deck</text>
+    <rect x="706" y="44" width="138" height="52" rx="6" class="box" />
+    <text x="775" y="76" class="label">macOS tray</text>
+    <rect x="860" y="44" width="150" height="52" rx="6" class="box" />
+    <text x="935" y="76" class="label">gear (CLI)</text>
+    <rect x="1034" y="44" width="154" height="52" rx="6" class="box" />
+    <text x="1111" y="76" class="label">Omarchy</text>
+    <rect x="1204" y="44" width="192" height="52" rx="6" class="future" />
+    <text x="1300" y="66" class="label">Home Assistant</text>
+    <text x="1300" y="87" class="muted">Not shipped</text>
+  </g>
+  <path d="M1034 70h-24" class="link" />
+
+  <rect x="26" y="138" width="1388" height="218" rx="7" class="layer" />
+  <path d="M472 96v28h463V96M616 96v28M775 96v28" class="rail" />
+  <path d="M472 124h-84V96" class="link" />
+  <path d="M322 96v65" class="exchange" />
+  <text x="48" y="173" class="heading">Core Layer</text>
+  <text x="48" y="198" class="muted">mygeard</text>
+  <rect x="48" y="226" width="232" height="88" rx="6" class="box" />
+  <text x="62" y="251" class="label">Rust user daemon</text>
+  <text x="62" y="275" class="muted">Apple Silicon macOS</text>
+  <text x="62" y="298" class="muted">Linux x86_64</text>
+  <text x="48" y="339" class="muted">Loopback only</text>
+
+  <rect x="302" y="161" width="524" height="177" rx="6" class="box" />
+  <rect x="850" y="161" width="546" height="177" rx="6" class="box" />
+  <path d="M302 199h524M850 199h546" stroke="#627c96" />
+  <path d="M826 249h24" class="exchange" />
+  <text x="320" y="187" class="label">State &amp; Event Hub</text>
+  <text x="320" y="224">Device and characteristic registry</text>
+  <text x="320" y="248">Typed commands: set · step · toggle · invoke</text>
+  <text x="320" y="272">Validate metadata and access before dispatch</text>
+  <text x="320" y="296">Refresh after writes to confirm observed state</text>
+  <text x="320" y="320">Live snapshots, changes and logs</text>
+  <text x="868" y="187" class="label">Trusted Lua Driver Host</text>
+  <text x="868" y="224">Loads installed Lua packages at startup</text>
+  <text x="868" y="248">Discovery and endpoint arbitration</text>
+  <text x="868" y="272">Typed callbacks and scoped native capabilities</text>
+  <text x="868" y="296">Execution budgets and fault quarantine</text>
+  <text x="868" y="320">Device policy in Lua; no built-in fallback</text>
+
+  <rect x="26" y="381" width="1388" height="238" rx="7" class="layer" />
+  <rect x="250" y="407" width="1146" height="73" rx="6" class="layer" />
+  <rect x="250" y="521" width="1146" height="81" rx="6" class="layer" />
+  <text x="48" y="423" class="heading">Driver</text>
+  <text x="48" y="449" class="heading">Abstraction</text>
+  <text x="48" y="474" class="muted">Installed Lua</text>
+  <text x="48" y="550" class="heading">Communication</text>
+  <text x="48" y="576" class="heading">Channels</text>
+  <text x="48" y="600" class="muted">Rust transports</text>
+  <path d="M1123 338v30H370" class="rail" />
+  <path d="M370 368v53" class="link" />
+  <path d="M830 368v53" class="link" />
+  <g text-anchor="middle">
+    <rect x="265" y="421" width="210" height="45" rx="6" class="box" />
+    <text x="370" y="450" class="label">Monitor drivers</text>
+    <rect x="495" y="421" width="210" height="45" rx="6" class="future" />
+    <text x="600" y="450" class="muted">USB drivers</text>
+    <rect x="725" y="421" width="210" height="45" rx="6" class="box" />
+    <text x="830" y="450" class="label">Bluetooth drivers</text>
+    <rect x="955" y="421" width="210" height="45" rx="6" class="future" />
+    <text x="1060" y="450" class="muted">Network drivers</text>
+    <rect x="1185" y="421" width="196" height="45" rx="6" class="future" />
+    <text x="1283" y="450" class="muted">Serial drivers</text>
+
+    <rect x="265" y="536" width="210" height="51" rx="6" class="channel" />
+    <text x="370" y="568" class="label">DDC/CI</text>
+    <rect x="495" y="536" width="210" height="51" rx="6" class="future" />
+    <text x="600" y="568" class="muted">USB HID / vendor</text>
+    <rect x="725" y="536" width="210" height="51" rx="6" class="channel" />
+    <text x="830" y="568" class="label">BLE / GATT</text>
+    <rect x="955" y="536" width="210" height="51" rx="6" class="future" />
+    <text x="1060" y="568" class="muted">LAN / local APIs</text>
+    <rect x="1185" y="536" width="196" height="51" rx="6" class="future" />
+    <text x="1283" y="568" class="muted">UART / RS-232</text>
+  </g>
+  <path d="M370 466v70" class="exchange" />
+  <path d="M830 466v70" class="exchange" />
+  <path d="M600 466v70M1060 466v70M1283 466v70" class="future-path" />
+
+  <rect x="26" y="634" width="1388" height="73" rx="7" class="layer" />
+  <text x="48" y="666" class="heading">Hardware Layer</text>
+  <text x="48" y="691" class="muted">Physical devices</text>
+  <path d="M370 587v62" class="exchange" />
+  <path d="M830 587v62" class="exchange" />
+  <path d="M600 587v62M1060 587v62M1283 587v62" class="future-path" />
+  <g text-anchor="middle">
+    <rect x="265" y="649" width="210" height="43" rx="6" class="box" />
+    <text x="370" y="677" class="label">Monitors</text>
+    <rect x="495" y="649" width="210" height="43" rx="6" class="future" />
+    <text x="600" y="677" class="muted">USB devices</text>
+    <rect x="725" y="649" width="210" height="43" rx="6" class="box" />
+    <text x="830" y="677" class="label">Bluetooth devices</text>
+    <rect x="955" y="649" width="210" height="43" rx="6" class="future" />
+    <text x="1060" y="677" class="muted">Network hardware</text>
+    <rect x="1185" y="649" width="196" height="43" rx="6" class="future" />
+    <text x="1283" y="677" class="muted">Serial peripherals</text>
+  </g>
+  <text x="48" y="730" class="muted">Solid: shipped · Dashed: illustrative / not shipped</text>
+  <text x="1396" y="730" text-anchor="end" class="muted">Clients never access hardware directly</text>
+</svg>

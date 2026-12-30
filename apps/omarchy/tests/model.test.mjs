@@ -67,10 +67,18 @@ test("setArgument and stepArgument preserve typed bounded commands", () => {
   assert.equal(model.stepArgument(-3), -3);
 });
 
-test("commandArgs and watchArgs use fixed synapsectl argv", () => {
+test("the widget module and shortcut IPC target match the MyGear plugin ID", () => {
+  const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
+  const widget = readFileSync(new URL("../Widget.qml", import.meta.url), "utf8");
+  assert.equal(manifest.id, "sergey-tihon.mygear");
+  assert.equal(widget.match(/^\s*moduleName: "([^"]+)"/m)?.[1], manifest.id);
+  assert.equal(widget.match(/^\s*ipcTarget: "([^"]+)"/m)?.[1], manifest.id);
+});
+
+test("commandArgs and watchArgs use fixed gear argv", () => {
   const endpoint = "http://127.0.0.1:24816";
   assert.deepEqual(Array.from(model.commandArgs(endpoint, "step", "monitor", "brightness", -1)), [
-    "synapsectl",
+    "gear",
     "--endpoint",
     endpoint,
     "--json",
@@ -80,7 +88,7 @@ test("commandArgs and watchArgs use fixed synapsectl argv", () => {
     "-1",
   ]);
   assert.deepEqual(Array.from(model.commandArgs(endpoint, "toggle", "monitor", "power")), [
-    "synapsectl",
+    "gear",
     "--endpoint",
     endpoint,
     "--json",
@@ -88,7 +96,7 @@ test("commandArgs and watchArgs use fixed synapsectl argv", () => {
     "monitor",
     "power",
   ]);
-  assert.deepEqual(Array.from(model.watchArgs(endpoint)), ["synapsectl", "--endpoint", endpoint, "--json", "watch"]);
+  assert.deepEqual(Array.from(model.watchArgs(endpoint)), ["gear", "--endpoint", endpoint, "--json", "watch"]);
 });
 
 test("parseSnapshot accepts only the expected snapshot envelope", () => {
@@ -182,8 +190,8 @@ test("problemDrivers and tooltip expose connection and driver problems", () => {
   ]);
   assert.equal(
     model.tooltip("online", snapshot, model.problemDrivers(snapshot)),
-    "Synapsed — Online · 2 devices · 2 driver errors",
+    "MyGear — Online · 2 devices · 2 driver errors",
   );
-  assert.equal(model.tooltip("offline", snapshot, []), "Synapsed — Offline (stale)");
-  assert.equal(model.tooltip("failed", null, []), "Synapsed — synapsectl unavailable");
+  assert.equal(model.tooltip("offline", snapshot, []), "MyGear — Offline (stale)");
+  assert.equal(model.tooltip("failed", null, []), "MyGear — gear unavailable");
 });

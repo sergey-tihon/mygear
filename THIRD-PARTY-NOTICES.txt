@@ -1,4 +1,4 @@
-Synapsed third-party notices
+MyGear third-party notices
 ============================
 
 Project source is MIT OR Apache-2.0. Third-party components retain their own

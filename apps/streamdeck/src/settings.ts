@@ -1,12 +1,12 @@
-import { isCharacteristicCommand, type CharacteristicCommand } from "@synapsed/client";
+import { isCharacteristicCommand, type CharacteristicCommand } from "@mygear/client";
 
 export const ID_PATTERN = /^[a-z][a-z0-9_.-]{0,63}$/;
 export const MAX_TITLE_LENGTH = 64;
 
 export type Binding = { deviceId: string; characteristicId: string };
 export type ActionKind = "key" | "dial";
-export const KEY_ACTION_UUID = "com.sergey-tihon.synapsed.key";
-export const DIAL_ACTION_UUID = "com.sergey-tihon.synapsed.dial";
+export const KEY_ACTION_UUID = "com.sergey-tihon.mygear.key";
+export const DIAL_ACTION_UUID = "com.sergey-tihon.mygear.dial";
 export type KeySettings = {
   deviceId?: string;
   characteristicId?: string;
