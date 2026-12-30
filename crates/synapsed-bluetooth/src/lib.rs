@@ -2,7 +2,7 @@
 
 //! Native Bluetooth Low Energy ownership and its sendable queue proxy.
 
-use futures_util::future::LocalBoxFuture;
+use futures_util::{StreamExt, future::LocalBoxFuture, stream::FuturesUnordered};
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeSet, HashMap},
@@ -203,6 +203,14 @@ impl Drop for ClientInner {
 }
 
 type Reply<T> = oneshot::Sender<Result<T, DriverError>>;
+type ConnectedLookup = LocalBoxFuture<
+    'static,
+    (
+        ScanFilter,
+        Reply<EndpointScan>,
+        Result<Vec<BackendEvent>, DriverError>,
+    ),
+>;
 enum Request {
     Enumerate {
         filter: ScanFilter,
@@ -580,6 +588,7 @@ impl Owner {
     ) {
         let (event_tx, mut event_rx) = mpsc::channel(EVENT_QUEUE_SIZE);
         let (connect_tx, mut connect_rx) = mpsc::channel(CONNECT_QUEUE_SIZE);
+        let mut lookups = FuturesUnordered::new();
         let mut ticker = interval(Duration::from_millis(20));
         ticker.set_missed_tick_behavior(MissedTickBehavior::Skip);
 
@@ -593,7 +602,7 @@ impl Owner {
                     match request {
                         Some(request) if signals.stopping.load(Ordering::SeqCst) => reject(request, unavailable()),
                         Some(request) => match backend.as_mut() {
-                            Ok(backend) => self.handle_request(backend, request, &event_tx, &connect_tx, &mut event_rx).await,
+                            Ok(backend) => self.handle_request(backend, request, &event_tx, &connect_tx, &mut event_rx, &mut lookups).await,
                             Err(error) => reject(request, error.clone()),
                         },
                         None => break,
@@ -616,9 +625,21 @@ impl Owner {
                         self.tick(backend).await;
                     }
                 }
+                Some((filter, reply, result)) = lookups.next(), if !lookups.is_empty() => {
+                    let result = result.map(|events| {
+                        if let Ok(backend) = backend.as_mut() {
+                            for event in events {
+                                self.handle_event(backend, event);
+                            }
+                        }
+                        self.scan_result(&filter)
+                    });
+                    let _ = reply.send(result);
+                }
             }
         }
 
+        drop(lookups);
         while let Ok(request) = receiver.try_recv() {
             reject(request, unavailable());
         }
@@ -635,11 +656,30 @@ impl Owner {
         event_tx: &mpsc::Sender<BackendEvent>,
         connect_tx: &mpsc::Sender<(String, u64, Result<(), DriverError>)>,
         event_rx: &mut mpsc::Receiver<BackendEvent>,
+        lookups: &mut FuturesUnordered<ConnectedLookup>,
     ) {
         match request {
             Request::Enumerate { filter, reply } => {
-                let result = self.enumerate(backend, filter, event_tx, event_rx).await;
-                let _ = reply.send(result);
+                if let Err(error) = self
+                    .prepare_scan(backend, &filter, event_tx, event_rx)
+                    .await
+                {
+                    let _ = reply.send(Err(error));
+                } else if filter.connected_service.is_none() {
+                    let _ = reply.send(Ok(self.scan_result(&filter)));
+                } else if lookups.len() >= MAX_FILTERS {
+                    let _ = reply.send(Err(busy("Too many pending connected Bluetooth lookups.")));
+                } else {
+                    let lookup = backend.retrieve_connected(&filter);
+                    lookups.push(Box::pin(async move {
+                        let result = tokio::time::timeout(Duration::from_secs(2), lookup)
+                            .await
+                            .unwrap_or_else(|_| {
+                                Err(bluetooth_error("Connected Bluetooth lookup timed out."))
+                            });
+                        (filter, reply, result)
+                    }));
+                }
             }
             Request::Connect { endpoint, reply } => {
                 self.connect(backend, endpoint, reply, connect_tx);
@@ -706,14 +746,14 @@ impl Owner {
         }
     }
 
-    async fn enumerate<B: BluetoothBackend>(
+    async fn prepare_scan<B: BluetoothBackend>(
         &mut self,
         backend: &mut B,
-        filter: ScanFilter,
+        filter: &ScanFilter,
         event_tx: &mpsc::Sender<BackendEvent>,
         event_rx: &mut mpsc::Receiver<BackendEvent>,
-    ) -> Result<EndpointScan, DriverError> {
-        if !self.filters.contains(&filter) {
+    ) -> Result<(), DriverError> {
+        if !self.filters.contains(filter) {
             if self.filters.len() >= MAX_FILTERS {
                 return Err(busy("Too many Bluetooth scan filters are registered."));
             }
@@ -726,20 +766,15 @@ impl Owner {
                 self.handle_event(backend, event);
             }
         }
-        if filter.connected_service.is_some() {
-            for event in
-                tokio::time::timeout(Duration::from_secs(2), backend.retrieve_connected(&filter))
-                    .await
-                    .map_err(|_| bluetooth_error("Connected Bluetooth lookup timed out."))??
-            {
-                self.handle_event(backend, event);
-            }
-        }
+        Ok(())
+    }
+
+    fn scan_result(&self, filter: &ScanFilter) -> EndpointScan {
         let mut endpoints: Vec<_> = self
             .peripherals
             .iter()
             .filter(|(_, peripheral)| {
-                filter_matches(&filter, &peripheral.name, &peripheral.services)
+                filter_matches(filter, &peripheral.name, &peripheral.services)
                     && (peripheral.connected
                         || Instant::now().saturating_duration_since(peripheral.last_seen)
                             <= MAX_AGE)
@@ -752,7 +787,7 @@ impl Owner {
         } else {
             Vec::new()
         };
-        Ok(EndpointScan { endpoints, errors })
+        EndpointScan { endpoints, errors }
     }
 
     fn connect(

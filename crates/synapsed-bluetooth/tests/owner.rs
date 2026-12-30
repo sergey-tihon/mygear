@@ -8,7 +8,7 @@ use synapsed_bluetooth::{
     test_support::{FakeBackend, FakePeripheral, FakeState, FakeStateHandle, drop_link},
 };
 use synapsed_core::{EndpointGates, EndpointToken, ErrorCode, OperationContext};
-use tokio::sync::mpsc;
+use tokio::sync::{Semaphore, mpsc};
 use uuid::Uuid;
 
 const SERVICE: Uuid = Uuid::from_u128(1);
@@ -302,8 +302,30 @@ async fn grant_revocation_and_duration_expiry_run_final_writes() {
         .await
         .unwrap();
     context.finish();
+
+    let started = Arc::new(Semaphore::new(0));
+    let release = Arc::new(Semaphore::new(0));
+    state.lock().unwrap().lookup_gate = Some((started.clone(), release.clone()));
+    let lookup = tokio::spawn({
+        let client = client.clone();
+        async move {
+            client
+                .enumerate(ScanFilter {
+                    services: vec![],
+                    name_prefixes: vec!["Desk".to_owned()],
+                    connected_service: Some(SERVICE),
+                })
+                .await
+        }
+    });
+    tokio::time::timeout(Duration::from_secs(1), started.acquire())
+        .await
+        .unwrap()
+        .unwrap()
+        .forget();
+
     grant.revoke();
-    tokio::time::timeout(Duration::from_millis(100), async {
+    tokio::time::timeout(Duration::from_millis(500), async {
         loop {
             if write_bytes(&state).ends_with(&[vec![90], vec![91]]) {
                 break;
@@ -313,6 +335,9 @@ async fn grant_revocation_and_duration_expiry_run_final_writes() {
     })
     .await
     .unwrap();
+    assert!(!lookup.is_finished());
+    release.add_permits(1);
+    assert_eq!(lookup.await.unwrap().unwrap().endpoints[0].token, endpoint);
     client
         .shutdown(Instant::now() + Duration::from_secs(1))
         .await

@@ -43,6 +43,8 @@ pub struct FakeState {
     pub peripherals: Vec<FakePeripheral>,
     /// Keys visible only through connected service lookup.
     pub connected_only: HashSet<String>,
+    /// Signals that a lookup has started, then waits for a permit to complete it.
+    pub lookup_gate: Option<(Arc<Semaphore>, Arc<Semaphore>)>,
     /// Characteristic writes recorded in order.
     pub writes: Vec<FakeWrite>,
     /// Number of subscription attempts.
@@ -107,6 +109,11 @@ impl BluetoothBackend for FakeBackend {
         let state = self.state.clone();
         let filter = filter.clone();
         Box::pin(async move {
+            let gate = lock(&state).lookup_gate.clone();
+            if let Some((started, release)) = gate {
+                started.add_permits(1);
+                release.acquire().await.unwrap().forget();
+            }
             let state = lock(&state);
             Ok(state
                 .peripherals
