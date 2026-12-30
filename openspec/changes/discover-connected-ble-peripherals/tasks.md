@@ -8,6 +8,8 @@
 - [x] 1.4 Verify that overdue repeat ticks cannot starve connected lookup and that retrieval racing an owned connection or replacing a lost borrowed link preserves disconnect ownership.
 - [x] 1.5 Verify that a locally disconnected borrowed link needs a positive system connection recheck before attaching, without promoting a valid borrowed attachment to owned.
 
+- [x] 1.6 Verify connected-only results do not leak to other scans, genuine advertisements deduplicate, and stale local attachments still require cancellation.
+
 ## 2. Physical read-only verification
 
 - [x] 2.1 Restart the isolated macOS trial and request battery using `synapsectl`; record the result without issuing physical writes or changing pairing. The physical IK-1 reported 89% (`Ok`) after restart. A separate CoreBluetooth probe still found the system link after shutdown; companion-app authentication was not exercised.

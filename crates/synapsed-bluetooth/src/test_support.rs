@@ -1,6 +1,9 @@
 //! In-memory Bluetooth backend for deterministic owner tests.
 
-use crate::{BackendEvent, BackendFuture, BluetoothBackend, ScanFilter, Uuid, name_matches};
+use crate::{
+    BackendEvent, BackendFuture, BluetoothBackend, ConnectedPeripheral, ScanFilter, Uuid,
+    name_matches,
+};
 use std::{
     collections::{HashMap, HashSet},
     sync::{Arc, Mutex},
@@ -107,7 +110,10 @@ impl BluetoothBackend for FakeBackend {
             Ok(())
         })
     }
-    fn retrieve_connected(&mut self, filter: &ScanFilter) -> BackendFuture<Vec<BackendEvent>> {
+    fn retrieve_connected(
+        &mut self,
+        filter: &ScanFilter,
+    ) -> BackendFuture<Vec<ConnectedPeripheral>> {
         let state = self.state.clone();
         let filter = filter.clone();
         Box::pin(async move {
@@ -127,10 +133,9 @@ impl BluetoothBackend for FakeBackend {
                             .is_some_and(|service| peripheral.services.contains(&service))
                         && name_matches(&filter, peripheral.name.as_deref())
                 })
-                .map(|peripheral| BackendEvent::Advertisement {
+                .map(|peripheral| ConnectedPeripheral {
                     key: peripheral.key.clone(),
                     name: peripheral.name.clone(),
-                    services: Vec::new(),
                     sequence: 0,
                 })
                 .collect())

@@ -83,7 +83,7 @@ Allow the exact `http://localhost:3000` development Origin in that isolated daem
 
 ### Experimental immurok IK-1 battery trial
 
-This package is available only from source. An Apple Silicon macOS trial read the battery while the IK-1 already had a system Bluetooth connection. Linux battery reads and companion-app authentication behavior remain unverified. Synapsed does not explicitly disconnect a pre-existing link retrieved on macOS, but the trial can still affect Bluetooth availability; make sure a separate login method works before trying it. Do not change pairing or credentials to get a reading.
+This package is available only from source. An Apple Silicon macOS trial read the battery while the IK-1 already had a system Bluetooth connection. Linux battery reads and companion-app authentication behavior remain unverified. On macOS Synapsed only cancels its own CoreBluetooth attachments, but the trial can still affect Bluetooth availability; make sure a separate login method works before trying it. Do not change pairing or credentials to get a reading.
 
 From the checkout root, after building the server, stop any other Synapsed instance and copy only this package into a private trial directory:
 

@@ -4,7 +4,7 @@ use std::{
     time::{Duration, Instant},
 };
 use synapsed_bluetooth::{
-    BluetoothClient, FinalWrite, RepeatSpec, ScanFilter,
+    BackendEvent, BluetoothClient, FinalWrite, RepeatSpec, ScanFilter,
     test_support::{FakeBackend, FakePeripheral, FakeState, FakeStateHandle, drop_link},
 };
 use synapsed_core::{EndpointGates, EndpointToken, ErrorCode, OperationContext};
@@ -132,6 +132,83 @@ async fn matching_advertisements_are_returned_and_nonmatches_are_ignored() {
     );
     assert_eq!(scan.endpoints[0].capability, "bluetooth");
     assert!(scan.errors.is_empty());
+    client
+        .shutdown(Instant::now() + Duration::from_secs(1))
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn connected_only_discovery_does_not_expand_other_scan_filters() {
+    let mut device = peripheral("shared", "Desk 1");
+    device.services.push(SERVICE);
+    let state = state_with(vec![device]);
+    state.lock().unwrap().connected_only.insert("shared".into());
+    let client = start_client(&state);
+    let ordinary = ScanFilter {
+        services: vec![SERVICE],
+        name_prefixes: vec!["Desk".to_owned()],
+        connected_service: None,
+    };
+    assert!(
+        client
+            .enumerate(ordinary.clone())
+            .await
+            .unwrap()
+            .endpoints
+            .is_empty()
+    );
+    let connected = ScanFilter {
+        connected_service: Some(SERVICE),
+        ..ordinary.clone()
+    };
+    let endpoint = client.enumerate(connected.clone()).await.unwrap().endpoints[0].token;
+    assert!(
+        client
+            .enumerate(ordinary.clone())
+            .await
+            .unwrap()
+            .endpoints
+            .is_empty()
+    );
+    let other_service = ScanFilter {
+        connected_service: Some(OTHER),
+        ..ordinary.clone()
+    };
+    assert!(
+        client
+            .enumerate(other_service)
+            .await
+            .unwrap()
+            .endpoints
+            .is_empty()
+    );
+
+    let events = state.lock().unwrap().events.clone().unwrap();
+    events
+        .send(BackendEvent::Advertisement {
+            key: "shared".into(),
+            name: Some("Desk 1".into()),
+            services: vec![SERVICE],
+            sequence: 1,
+        })
+        .await
+        .unwrap();
+    tokio::time::timeout(Duration::from_secs(1), async {
+        loop {
+            let scan = client.enumerate(ordinary.clone()).await.unwrap();
+            if let Some(device) = scan.endpoints.first() {
+                assert_eq!(device.token, endpoint);
+                break;
+            }
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap();
+    let scan = client.enumerate(connected).await.unwrap();
+    assert_eq!(scan.endpoints.len(), 1);
+    assert_eq!(scan.endpoints[0].token, endpoint);
     client
         .shutdown(Instant::now() + Duration::from_secs(1))
         .await

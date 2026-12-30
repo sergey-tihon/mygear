@@ -1,3 +1,5 @@
+#[cfg(target_os = "macos")]
+use crate::ConnectedPeripheral;
 use crate::{BackendEvent, BackendFuture, BluetoothBackend, DriverError, ErrorCode, Uuid};
 use btleplug::{
     api::{
@@ -109,11 +111,15 @@ impl LinkOwnership {
     }
 
     fn attached(&mut self, key: &str, borrowed: Option<BorrowedLink>) -> Result<(), DriverError> {
-        self.check_borrow(key, borrowed)?;
-        if borrowed.is_none() {
-            self.0.insert(key.to_owned(), Link::Owned);
+        let validity = self.check_borrow(key, borrowed);
+        self.0.insert(key.to_owned(), Link::Owned);
+        validity
+    }
+
+    fn forget_owned(&mut self, key: &str) {
+        if self.0.get(key) == Some(&Link::Owned) {
+            self.forget(key);
         }
-        Ok(())
     }
 
     fn forget(&mut self, key: &str) {
@@ -201,12 +207,19 @@ impl BluetoothBackend for NativeBackend {
                         }
                         CentralEvent::DeviceDiscovered(id)
                         | CentralEvent::DeviceUpdated(id)
-                        | CentralEvent::ServicesAdvertisement { id, .. } => {
+                        | CentralEvent::ServicesAdvertisement { id, .. }
+                        | CentralEvent::ManufacturerDataAdvertisement { id, .. }
+                        | CentralEvent::ServiceDataAdvertisement { id, .. } => {
                             let key = id.to_string();
                             let Ok(peripheral) = adapter.peripheral(&id).await else {
                                 continue;
                             };
                             let properties = peripheral.properties().await.ok().flatten();
+                            // btleplug also emits DeviceDiscovered for a connected lookup on macOS.
+                            #[cfg(target_os = "macos")]
+                            if !properties.as_ref().is_some_and(has_advertisement) {
+                                continue;
+                            }
                             let name = properties
                                 .as_ref()
                                 .and_then(|value| value.local_name.clone());
@@ -237,7 +250,7 @@ impl BluetoothBackend for NativeBackend {
     fn retrieve_connected(
         &mut self,
         filter: &crate::ScanFilter,
-    ) -> BackendFuture<Vec<BackendEvent>> {
+    ) -> BackendFuture<Vec<ConnectedPeripheral>> {
         let filter = filter.clone();
         let adapter = self.adapter.borrow().clone();
         let peripherals = self.peripherals.clone();
@@ -271,10 +284,9 @@ impl BluetoothBackend for NativeBackend {
                     let sequence = cache.next_sequence();
                     links.retrieved(&key, sequence, service);
                     cache.insert(key.clone(), sequence, peripheral);
-                    BackendEvent::Advertisement {
+                    ConnectedPeripheral {
                         key,
                         name: properties.local_name,
-                        services: properties.services,
                         sequence,
                     }
                 })
@@ -330,7 +342,21 @@ impl BluetoothBackend for NativeBackend {
                     .connect()
                     .await
                     .map_err(|_| bluetooth_error("Bluetooth connection failed."))?;
-                links.borrow_mut().attached(&key, borrowed)?;
+                // A successful connect owns a local attachment, even on a shared system link.
+                let attached = links.borrow_mut().attached(&key, borrowed);
+                if let Err(error) = attached {
+                    if matches!(
+                        tokio::time::timeout(
+                            std::time::Duration::from_secs(1),
+                            peripheral.disconnect()
+                        )
+                        .await,
+                        Ok(Ok(()))
+                    ) {
+                        links.borrow_mut().forget_owned(&key);
+                    }
+                    return Err(error);
+                }
             }
             peripheral
                 .discover_services()
@@ -428,6 +454,15 @@ impl BluetoothBackend for NativeBackend {
     }
 }
 
+#[cfg(any(target_os = "macos", test))]
+fn has_advertisement(properties: &btleplug::api::PeripheralProperties) -> bool {
+    properties.advertisement_name.is_some()
+        || properties.rssi.is_some()
+        || !properties.services.is_empty()
+        || !properties.manufacturer_data.is_empty()
+        || !properties.service_data.is_empty()
+}
+
 async fn connected_peripherals(
     adapter: &Adapter,
     service: Uuid,
@@ -479,7 +514,10 @@ fn bluetooth_error(message: &'static str) -> DriverError {
 
 #[cfg(test)]
 mod tests {
-    use super::{BackendFuture, BorrowedLink, LinkOwnership, PeripheralCache, Uuid};
+    use super::{
+        BackendFuture, BorrowedLink, LinkOwnership, PeripheralCache, Uuid, has_advertisement,
+    };
+    use btleplug::api::PeripheralProperties;
 
     const SERVICE: Uuid = Uuid::from_u128(1);
 
@@ -548,7 +586,7 @@ mod tests {
         );
         assert!(links.attached("reconnected", Some(stale_borrow)).is_err());
         links
-            .disconnect("reconnected", || native("replacement borrowed"))
+            .disconnect("reconnected", || native("rollback stale local attachment"))
             .await
             .unwrap();
         links.attached("reconnected", None).unwrap();
@@ -557,7 +595,26 @@ mod tests {
             .await
             .unwrap();
 
-        assert_eq!(disconnected, ["owned", "reconnected"]);
+        assert_eq!(
+            disconnected,
+            [
+                "reattached",
+                "owned",
+                "rollback stale local attachment",
+                "reconnected"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_retrieved_name_alone_is_not_an_advertisement() {
+        let mut properties = PeripheralProperties {
+            local_name: Some("Paired name".to_owned()),
+            ..Default::default()
+        };
+        assert!(!has_advertisement(&properties));
+        properties.services.push(SERVICE);
+        assert!(has_advertisement(&properties));
     }
 
     #[test]

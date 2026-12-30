@@ -122,6 +122,16 @@ pub enum BackendEvent {
     },
 }
 
+/// A system-connected peripheral found by a specific lookup, not by scanning.
+pub struct ConnectedPeripheral {
+    /// Owner-local platform identifier.
+    pub key: String,
+    /// Name reported by the system, when available.
+    pub name: Option<String>,
+    /// Backend-assigned cache sequence passed back to [`BluetoothBackend::forget`].
+    pub sequence: u64,
+}
+
 /// Local future returned by an owner-thread Bluetooth backend operation.
 pub type BackendFuture<T> = LocalBoxFuture<'static, Result<T, DriverError>>;
 
@@ -130,14 +140,17 @@ pub trait BluetoothBackend {
     /// Start scanning and forward advertisements, link state, and notifications.
     fn start_scan(&mut self, events: mpsc::Sender<BackendEvent>) -> BackendFuture<()>;
     /// Return already-connected peripherals matching an optional service and the name filters.
-    fn retrieve_connected(&mut self, _filter: &ScanFilter) -> BackendFuture<Vec<BackendEvent>> {
+    fn retrieve_connected(
+        &mut self,
+        _filter: &ScanFilter,
+    ) -> BackendFuture<Vec<ConnectedPeripheral>> {
         Box::pin(async { Ok(Vec::new()) })
     }
     /// Connect, discover services, and start notification forwarding.
     fn connect(&mut self, key: &str) -> BackendFuture<()>;
     /// Release backend state for an untracked peripheral unless a newer advertisement for it is queued.
     fn forget(&mut self, key: &str, sequence: u64);
-    /// Disconnect a peripheral.
+    /// Release a native connection or attachment owned by this backend, if any.
     fn disconnect(&mut self, key: &str) -> BackendFuture<()>;
     /// Read a characteristic value.
     fn read(&mut self, key: &str, characteristic: Uuid) -> BackendFuture<Vec<u8>>;
@@ -208,7 +221,7 @@ type ConnectedLookup = LocalBoxFuture<
     (
         ScanFilter,
         Reply<EndpointScan>,
-        Result<Vec<BackendEvent>, DriverError>,
+        Result<Vec<ConnectedPeripheral>, DriverError>,
     ),
 >;
 enum Request {
@@ -555,7 +568,7 @@ struct Owner {
 struct PeripheralState {
     token: EndpointToken,
     name: Option<String>,
-    services: Vec<Uuid>,
+    advertised_services: Option<Vec<Uuid>>,
     last_seen: Instant,
     connected: bool,
     connecting: bool,
@@ -622,13 +635,20 @@ impl Owner {
                 }
                 // A slow repeat write can leave the ticker ready on every iteration.
                 Some((filter, reply, result)) = lookups.next(), if !lookups.is_empty() => {
-                    let result = result.map(|events| {
+                    let result = result.map(|peripherals| {
+                        let mut retrieved = BTreeSet::new();
                         if let Ok(backend) = backend.as_mut() {
-                            for event in events {
-                                self.handle_event(backend, event);
+                            for ConnectedPeripheral { key, name, sequence } in peripherals {
+                                if name_matches(&filter, name.as_deref()) {
+                                    if self.track(backend, &key, name, None, sequence) {
+                                        retrieved.insert(key);
+                                    }
+                                } else if !self.peripherals.contains_key(&key) {
+                                    backend.forget(&key, sequence);
+                                }
                             }
                         }
-                        self.scan_result(&filter)
+                        self.scan_result(&filter, &retrieved)
                     });
                     let _ = reply.send(result);
                 }
@@ -667,7 +687,7 @@ impl Owner {
                 {
                     let _ = reply.send(Err(error));
                 } else if filter.connected_service.is_none() {
-                    let _ = reply.send(Ok(self.scan_result(&filter)));
+                    let _ = reply.send(Ok(self.scan_result(&filter, &BTreeSet::new())));
                 } else if lookups.len() >= MAX_FILTERS {
                     let _ = reply.send(Err(busy("Too many pending connected Bluetooth lookups.")));
                 } else {
@@ -770,15 +790,19 @@ impl Owner {
         Ok(())
     }
 
-    fn scan_result(&self, filter: &ScanFilter) -> EndpointScan {
+    fn scan_result(&self, filter: &ScanFilter, retrieved: &BTreeSet<String>) -> EndpointScan {
         let mut endpoints: Vec<_> = self
             .peripherals
             .iter()
-            .filter(|(_, peripheral)| {
-                filter_matches(filter, &peripheral.name, &peripheral.services)
-                    && (peripheral.connected
-                        || Instant::now().saturating_duration_since(peripheral.last_seen)
-                            <= MAX_AGE)
+            .filter(|(key, peripheral)| {
+                retrieved.contains(*key)
+                    || (peripheral
+                        .advertised_services
+                        .as_ref()
+                        .is_some_and(|services| filter_matches(filter, &peripheral.name, services))
+                        && (peripheral.connected
+                            || Instant::now().saturating_duration_since(peripheral.last_seen)
+                                <= MAX_AGE))
             })
             .map(|(key, peripheral)| descriptor(key, peripheral))
             .collect();
@@ -1004,6 +1028,47 @@ impl Owner {
             })
     }
 
+    fn track(
+        &mut self,
+        backend: &mut impl BluetoothBackend,
+        key: &str,
+        name: Option<String>,
+        advertised_services: Option<Vec<Uuid>>,
+        sequence: u64,
+    ) -> bool {
+        if let Some(peripheral) = self.peripherals.get_mut(key) {
+            if advertised_services.is_some() || peripheral.advertised_services.is_none() {
+                peripheral.name = name;
+                peripheral.advertised_services = advertised_services;
+                peripheral.last_seen = Instant::now();
+            }
+        } else if self.peripherals.len() < MAX_TRACKED {
+            self.peripherals.insert(
+                key.to_owned(),
+                PeripheralState {
+                    token: EndpointToken {
+                        id: allocate_endpoint_id(),
+                        generation: 1,
+                    },
+                    name,
+                    advertised_services,
+                    last_seen: Instant::now(),
+                    connected: false,
+                    connecting: false,
+                    last_failure: None,
+                    subscribed: BTreeSet::new(),
+                    listeners: Vec::new(),
+                    session: None,
+                },
+            );
+        } else {
+            self.overflow = true;
+            backend.forget(key, sequence);
+            return false;
+        }
+        true
+    }
+
     fn handle_event(&mut self, backend: &mut impl BluetoothBackend, event: BackendEvent) {
         match event {
             BackendEvent::Advertisement {
@@ -1022,39 +1087,12 @@ impl Owner {
                     }
                     return;
                 }
-                let now = Instant::now();
-                if let Some(peripheral) = self.peripherals.get_mut(&key) {
-                    peripheral.name = name;
-                    peripheral.services = services;
-                    peripheral.last_seen = now;
-                } else if self.peripherals.len() < MAX_TRACKED {
-                    self.peripherals.insert(
-                        key,
-                        PeripheralState {
-                            token: EndpointToken {
-                                id: allocate_endpoint_id(),
-                                generation: 1,
-                            },
-                            name,
-                            services,
-                            last_seen: now,
-                            connected: false,
-                            connecting: false,
-                            last_failure: None,
-                            subscribed: BTreeSet::new(),
-                            listeners: Vec::new(),
-                            session: None,
-                        },
-                    );
-                } else {
-                    self.overflow = true;
-                    backend.forget(&key, sequence);
-                }
+                self.track(backend, &key, name, Some(services), sequence);
             }
             BackendEvent::Disconnected { key } => {
                 if let Some(peripheral) = self.peripherals.get_mut(&key) {
                     peripheral.connected = false;
-                    peripheral.connecting = false;
+                    // The in-flight attempt must finish any cleanup before another can start.
                     peripheral.token.generation = peripheral.token.generation.wrapping_add(1);
                     peripheral.subscribed.clear();
                     peripheral.session = None;
@@ -1099,10 +1137,10 @@ impl Owner {
         let Some(peripheral) = self.peripherals.get_mut(&key) else {
             return;
         };
+        peripheral.connecting = false;
         if peripheral.token.generation != generation {
             return;
         }
-        peripheral.connecting = false;
         match result {
             Ok(()) => {
                 peripheral.connected = true;
@@ -1193,15 +1231,10 @@ impl Owner {
         for key in &keys {
             self.end_session(backend, key).await;
         }
+        // A backend can own an attachment even if discovery failed before marking it ready.
         for key in keys {
-            let connected = self
-                .peripherals
-                .get(&key)
-                .is_some_and(|peripheral| peripheral.connected);
-            if connected {
-                let future = backend.disconnect(&key);
-                let _ = tokio::time::timeout(Duration::from_secs(1), future).await;
-            }
+            let future = backend.disconnect(&key);
+            let _ = tokio::time::timeout(Duration::from_secs(1), future).await;
         }
     }
 }
