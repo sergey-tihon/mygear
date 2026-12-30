@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.sergey-tihon.mygear</string>
+  <key>ProgramArguments</key><array><string>MYGEAR_EXECUTABLE</string><string>--config</string><string>MYGEAR_CONFIG</string></array>
+  <key>EnvironmentVariables</key><dict>
+    <key>XDG_CONFIG_HOME</key><string>MYGEAR_CONFIG_HOME</string>
+    <key>XDG_DATA_HOME</key><string>MYGEAR_DATA_HOME</string>
+    <key>XDG_STATE_HOME</key><string>MYGEAR_STATE_HOME</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>MYGEAR_STDOUT</string>
+  <key>StandardErrorPath</key><string>MYGEAR_STDERR</string>
+</dict></plist>

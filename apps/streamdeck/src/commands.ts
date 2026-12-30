@@ -3,7 +3,7 @@ import {
   parseCharacteristicValue,
   type CharacteristicCommand,
   type CharacteristicSpec,
-} from "@synapsed/client";
+} from "@mygear/client";
 import type { InspectorCharacteristic } from "./catalog.js";
 
 export type CommandMode = "toggle" | "on" | "off" | "invoke" | "increase" | "decrease" | "set";

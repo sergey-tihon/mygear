@@ -6,7 +6,7 @@ import {
   type ClientStatus,
   type Device,
   type Snapshot,
-} from "@synapsed/client";
+} from "@mygear/client";
 import type { InspectorCharacteristic } from "./catalog.js";
 import type { InspectorDevice } from "./protocol.js";
 import type { FeedbackPayload } from "@elgato/streamdeck";
@@ -99,7 +99,7 @@ function renderParts(
   commandRequired = false,
 ): RenderParts {
   const title = customTitle(settings);
-  let header = ["Synapsed"];
+  let header = ["MyGear"];
   let valueLine: string | undefined = "Configure";
   let resolved: RenderParts["resolved"];
   let minimum = "";
@@ -110,7 +110,7 @@ function renderParts(
   if (!conform) {
     valueLine = "Unsupported";
   } else if (!binding) {
-    header = [title ?? "Synapsed"];
+    header = [title ?? "MyGear"];
   } else {
     resolved = resolveBinding(snapshot, binding);
     const service = serviceState(connection);

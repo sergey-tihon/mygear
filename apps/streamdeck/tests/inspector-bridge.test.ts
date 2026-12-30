@@ -37,7 +37,7 @@ it("uses the registration UUID and ignores messages from stale sockets", async (
     "registerPropertyInspector",
     "{}",
     JSON.stringify({
-      action: "com.sergey-tihon.synapsed.key",
+      action: "com.sergey-tihon.mygear.key",
       context: "action-instance-context",
       payload: { settings: {} },
     }),
@@ -53,13 +53,13 @@ it("uses the registration UUID and ignores messages from stale sockets", async (
     {
       event: "sendToPlugin",
       context: "plugin-registration-uuid",
-      action: "com.sergey-tihon.synapsed.key",
+      action: "com.sergey-tihon.mygear.key",
       payload: { event: "getCatalog" },
     },
     {
       event: "setSettings",
       context: "plugin-registration-uuid",
-      action: "com.sergey-tihon.synapsed.key",
+      action: "com.sergey-tihon.mygear.key",
       payload: { deviceId: "monitor", characteristicId: "brightness" },
     },
   ]);
@@ -70,7 +70,7 @@ it("uses the registration UUID and ignores messages from stale sockets", async (
     "registerPropertyInspector",
     "{}",
     JSON.stringify({
-      action: "com.sergey-tihon.synapsed.dial",
+      action: "com.sergey-tihon.mygear.dial",
       payload: { settings: { title: "Second connection" } },
     }),
   );

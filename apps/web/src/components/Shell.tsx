@@ -1,5 +1,5 @@
 import type { ParentProps } from "solid-js";
-import type { ClientStatus } from "@synapsed/client";
+import type { ClientStatus } from "@mygear/client";
 import type { Route } from "../router";
 import ConnectionBadge from "./ConnectionBadge";
 
@@ -24,9 +24,9 @@ export default function Shell(props: Props) {
   return (
     <div class="app-shell">
       <aside class="sidebar">
-        <a class="brand" href="#/" aria-label="Synapsed overview">
+        <a class="brand" href="#/" aria-label="MyGear overview">
           <img src="/favicon.svg" alt="" width="40" height="40" />
-          <span>Synapsed</span>
+          <span>MyGear</span>
         </a>
         <nav aria-label="Main navigation">
           {navigation.map((item) => (
@@ -42,7 +42,7 @@ export default function Shell(props: Props) {
         <header class="topbar">
           <span class="mobile-brand">
             <img src="/favicon.svg" alt="" width="32" height="32" />
-            Synapsed
+            MyGear
           </span>
           <ConnectionBadge status={props.connection} />
           <nav class="mobile-navigation" aria-label="Main navigation">

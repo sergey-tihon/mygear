@@ -51,7 +51,7 @@ jobs:
       - run: npm run pack
       - uses: actions/upload-artifact@v7
         with:
-          name: synapsed-${{ matrix.target }}
+          name: mygear-${{ matrix.target }}
           path: |
             dist/*.tar.gz
             dist/*.streamDeckPlugin

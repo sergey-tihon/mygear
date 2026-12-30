@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lets owners view the immurok IK-1 battery level in Synapsed without integrating its authentication functions.
+Lets owners view the immurok IK-1 battery level in MyGear without integrating its authentication functions.
 
 ## ADDED Requirements
 
@@ -12,7 +12,7 @@ The experimental package SHALL require manual installation from source. Default 
 
 #### Scenario: Standard daemon installation
 
-- **WHEN** a user installs Synapsed from a release archive
+- **WHEN** a user installs MyGear from a release archive
 - **THEN** no immurok driver is installed or loaded by default
 
 ### Requirement: Unique model selection

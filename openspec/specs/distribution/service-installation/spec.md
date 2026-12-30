@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Installs the daemon, drivers and user service without elevated rights or unexpected changes to the user's system.
+Installs the MyGear daemon, drivers and user service without elevated rights or unexpected changes to the user's system.
 
 ## Requirements
 
@@ -50,7 +50,7 @@ The Linux installer SHALL install `generic-ddc`, install `benq-rd280u` unless `-
 
 ### Requirement: Persistent directories
 
-Installers SHALL save the resolved XDG config, data and state directories in the service definition.
+Installers SHALL save the resolved XDG config, data and state directories in the `mygeard.service` systemd user unit and its drop-in on Linux, or the `com.sergey-tihon.mygear` LaunchAgent plist on macOS, as applicable.
 
 #### Scenario: Custom config directory
 
@@ -93,14 +93,23 @@ The Linux service SHALL restart after a failure, and the macOS service SHALL be 
 - **WHEN** the daemon exits with a failure
 - **THEN** systemd starts it again after two seconds
 
+### Requirement: Manual rename cutover
+
+Installers MUST NOT automatically migrate or delete legacy installations, or start or enable either service.
+
+#### Scenario: Existing legacy installation
+
+- **WHEN** an installer runs on a system with a legacy installation
+- **THEN** it leaves the legacy binaries, configuration, drivers, state and service definitions untouched
+
 ## Reference
 
-| Item                          | Linux                                                         | macOS                                                              |
-| ----------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Installer                     | `deploy/systemd/install.sh`                                   | `deploy/launchd/install.sh`                                        |
-| Options                       | `--generic-only`, `--idasen`, `--no-omarchy`                  | `[EXECUTABLE [CONFIG [STATE_DIR [OUTPUT]]]]`                       |
-| Installs binaries and drivers | yes                                                           | no, copied manually                                                |
-| Service definition            | `~/.config/systemd/user/synapsed.service` with an XDG drop-in | `~/Library/LaunchAgents/com.sergey-tihon.synapsed.plist`           |
-| Logs                          | user journal                                                  | `daemon.stdout.log` and `daemon.stderr.log` in the state directory |
+| Item                          | Linux                                                        | macOS                                                              |
+| ----------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Installer                     | `deploy/systemd/install.sh`                                  | `deploy/launchd/install.sh`                                        |
+| Options                       | `--generic-only`, `--idasen`, `--no-omarchy`                 | `[EXECUTABLE [CONFIG [STATE_DIR [OUTPUT]]]]`                       |
+| Installs binaries and drivers | yes                                                          | no, copied manually                                                |
+| Service definition            | `~/.config/systemd/user/mygeard.service` with an XDG drop-in | `~/Library/LaunchAgents/com.sergey-tihon.mygear.plist`             |
+| Logs                          | user journal                                                 | `daemon.stdout.log` and `daemon.stderr.log` in the state directory |
 
-The README contains the commands for starting and stopping the service.
+The [README](../../../../README.md) contains installation and service instructions.

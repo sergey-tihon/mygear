@@ -17,7 +17,7 @@ export class ProtocolValidationError extends Error {
   readonly schema: ApiSchemaName;
 
   constructor(schema: ApiSchemaName) {
-    super(`Invalid Synapsed ${schema} data.`);
+    super(`Invalid MyGear ${schema} data.`);
     this.name = "ProtocolValidationError";
     this.schema = schema;
   }

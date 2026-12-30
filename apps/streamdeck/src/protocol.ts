@@ -1,4 +1,4 @@
-import type { ClientStatus, DeviceStatus } from "@synapsed/client";
+import type { ClientStatus, DeviceStatus } from "@mygear/client";
 import type { InspectorCharacteristic } from "./catalog.js";
 
 export type InspectorRequest = { event: "getCatalog" };

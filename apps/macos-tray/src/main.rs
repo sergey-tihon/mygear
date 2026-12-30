@@ -1,6 +1,6 @@
 //! A real, windowless macOS client. Native objects stay on the main thread.
 #[cfg(not(target_os = "macos"))]
-compile_error!("synapsed-macos-tray is macOS-only; exclude it from Linux workspace selections.");
+compile_error!("mygear-macos-tray is macOS-only; exclude it from Linux workspace selections.");
 
 #[cfg(target_os = "macos")]
 mod menu;
@@ -138,7 +138,7 @@ fn main() {
                 Ok(false) => {}
                 Ok(true) => quitting = Some(Instant::now() + Duration::from_secs(2)),
                 Err(error) => {
-                    eprintln!("Synapsed tray: native UI failed: {error}");
+                    eprintln!("MyGear tray: native UI failed: {error}");
                     quitting = Some(Instant::now() + Duration::from_secs(2));
                 }
             }
@@ -157,7 +157,7 @@ fn main() {
                     if finished {
                         app.worker.finish();
                     } else {
-                        eprintln!("Synapsed tray: client shutdown deadline reached.");
+                        eprintln!("MyGear tray: client shutdown deadline reached.");
                     }
                 }
                 app.take();

@@ -2,7 +2,7 @@
 
 ## 1. Desk driver
 
-- [x] 1.1 Test out-of-range set, step clamping, unknown settings and out-of-range readings; verify with `cargo test -p synapsed-plugins --test ikea_idasen`
+- [x] 1.1 Test out-of-range set, step clamping, unknown settings and out-of-range readings; verify with `cargo test -p mygear-plugins --test ikea_idasen`
 - [x] 1.2 Test the 45-second movement limit, or record why the transport expiry test is sufficient
 
 ## 2. Installers
@@ -13,4 +13,4 @@
 ## 3. Release and logging
 
 - [x] 3.1 Test that `scripts/release.mjs` rejects missing, extra and corrupted assets
-- [x] 3.2 Test that a rejected unknown target does not appear in the logs; verify with `cargo test -p synapsed`
+- [x] 3.2 Test that a rejected unknown target does not appear in the logs; verify with `cargo test -p mygeard`

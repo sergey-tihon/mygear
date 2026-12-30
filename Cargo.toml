@@ -1,17 +1,17 @@
 [workspace]
 members = [
-    "crates/synapsed-api",
-    "crates/synapsed-core",
-    "crates/synapsed-ddc",
-    "crates/synapsed-bluetooth",
-    "crates/synapsed-plugins",
-    "crates/synapsed-inventory",
-    "crates/synapsed",
-    "crates/synapsed-client",
-    "crates/synapsectl",
+    "crates/mygear-api",
+    "crates/mygear-core",
+    "crates/mygear-ddc",
+    "crates/mygear-bluetooth",
+    "crates/mygear-plugins",
+    "crates/mygear-inventory",
+    "crates/mygeard",
+    "crates/mygear-client",
+    "crates/gear",
     "apps/macos-tray",
 ]
-default-members = ["crates/synapsed", "crates/synapsed-client", "crates/synapsectl"]
+default-members = ["crates/mygeard", "crates/mygear-client", "crates/gear"]
 resolver = "3"
 
 [workspace.package]

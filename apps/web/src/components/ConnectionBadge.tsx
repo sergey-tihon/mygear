@@ -1,4 +1,4 @@
-import type { ClientStatus } from "@synapsed/client";
+import type { ClientStatus } from "@mygear/client";
 
 interface Props {
   status: ClientStatus;

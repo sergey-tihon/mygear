@@ -1,5 +1,5 @@
 import { For } from "solid-js";
-import type { InventorySource } from "@synapsed/client";
+import type { InventorySource } from "@mygear/client";
 
 interface Props {
   sources: InventorySource[];

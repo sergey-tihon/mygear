@@ -1,5 +1,5 @@
 import { createMemo } from "solid-js";
-import type { InventoryDriver } from "@synapsed/client";
+import type { InventoryDriver } from "@mygear/client";
 import { driverBadge } from "../inventory";
 
 interface Props {

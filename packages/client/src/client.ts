@@ -35,7 +35,7 @@ export interface SubscriptionCallbacks {
   onStatus(status: ClientStatus): void;
   onError(error: Error): void;
 }
-export interface SynapsedClient {
+export interface MyGearClient {
   getStatus(options?: RequestOptions): Promise<StatusResponse>;
   getSnapshot(options?: RequestOptions): Promise<Snapshot>;
   getDevice(deviceId: string, options?: RequestOptions): Promise<DeviceResponse>;
@@ -54,7 +54,7 @@ export interface SynapsedClient {
 
 export class EndpointPolicyError extends Error {
   constructor() {
-    super("The Synapsed endpoint must be an HTTP loopback origin without credentials, path, query or fragment.");
+    super("The MyGear endpoint must be an HTTP loopback origin without credentials, path, query or fragment.");
     this.name = "EndpointPolicyError";
   }
 }
@@ -69,13 +69,13 @@ export class ApiRequestError extends Error {
 }
 export class RequestTimeoutError extends Error {
   constructor(timeoutMs = TIMEOUT_MS) {
-    super(`The Synapsed request timed out after ${timeoutMs / 1_000} seconds.`);
+    super(`The MyGear request timed out after ${timeoutMs / 1_000} seconds.`);
     this.name = "RequestTimeoutError";
   }
 }
 export class StaleResponseError extends Error {
   constructor() {
-    super("The Synapsed response belongs to an obsolete connection or daemon instance.");
+    super("The MyGear response belongs to an obsolete connection or daemon instance.");
     this.name = "StaleResponseError";
   }
 }
@@ -118,10 +118,10 @@ function abortError(): DOMException {
   return new DOMException("The operation was aborted.", "AbortError");
 }
 function closedError(): Error {
-  return new Error("The Synapsed client is closed.");
+  return new Error("The MyGear client is closed.");
 }
 function networkError(): Error {
-  return new Error("The local Synapsed service is unavailable.");
+  return new Error("The local MyGear service is unavailable.");
 }
 
 interface SocketSession {
@@ -132,7 +132,7 @@ interface SocketSession {
   dispose(): void;
 }
 
-class NativeClient implements SynapsedClient {
+class NativeClient implements MyGearClient {
   private readonly baseUrl: URL;
   private readonly subscribers = new Map<number, SubscriptionCallbacks>();
   private readonly requests = new Set<AbortController>();
@@ -404,7 +404,7 @@ class NativeClient implements SynapsedClient {
     try {
       socket = new WebSocket(url);
     } catch {
-      this.failPermanently(new Error("This runtime cannot establish a native Synapsed WebSocket."));
+      this.failPermanently(new Error("This runtime cannot establish a native MyGear WebSocket."));
       return;
     }
     const session: SocketSession = {
@@ -433,7 +433,7 @@ class NativeClient implements SynapsedClient {
     const onClose = (event: CloseEvent) => {
       if (!this.current(session)) return;
       if ([1002, 1003, 1007, 1008, 1009].includes(event.code)) {
-        this.failPermanently(new Error("The Synapsed event stream was rejected by protocol or access policy."));
+        this.failPermanently(new Error("The MyGear event stream was rejected by protocol or access policy."));
       } else this.disconnect(session, networkError());
     };
     this.session = session;
@@ -544,6 +544,6 @@ class NativeClient implements SynapsedClient {
 }
 
 /** One client owns HTTP work and a demand-driven, shared native event stream. */
-export function createClient(options: { baseUrl: string }): SynapsedClient {
+export function createClient(options: { baseUrl: string }): MyGearClient {
   return new NativeClient(options.baseUrl);
 }

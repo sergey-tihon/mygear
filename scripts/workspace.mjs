@@ -12,7 +12,7 @@ const output = join(root, "dist");
 const macos = process.platform === "darwin";
 const env = macos ? { ...process.env, MACOSX_DEPLOYMENT_TARGET: "12.0", COPYFILE_DISABLE: "1" } : process.env;
 const execute = promisify(execFile);
-const plugin = "apps/streamdeck/com.sergey-tihon.synapsed.sdPlugin";
+const plugin = "apps/streamdeck/com.sergey-tihon.mygear.sdPlugin";
 const action = process.argv[2];
 if (!macos && process.platform !== "linux") throw new Error("Supported build hosts are macOS Apple Silicon and Linux.");
 
@@ -51,14 +51,14 @@ async function cargo(args) {
   ]);
 }
 async function portable() {
-  await npm("@synapsed/client", "build");
-  await npm("@synapsed/web", "build");
+  await npm("@mygear/client", "build");
+  await npm("@mygear/web", "build");
   await cargo(["build"]);
 }
 async function build() {
   await portable();
-  await npm("@synapsed/streamdeck", "build");
-  if (macos) await cargo(["build", "-p", "synapsed-macos-tray"]);
+  await npm("@mygear/streamdeck", "build");
+  if (macos) await cargo(["build", "-p", "mygear-macos-tray"]);
 }
 async function versions(tag) {
   const manifest = JSON.parse(await readFile(join(root, plugin, "manifest.json"), "utf8"));
@@ -100,14 +100,14 @@ async function archive(staging, filename) {
   await checksum(path);
 }
 async function daemonArchive(version) {
-  await npm("@synapsed/client", "build");
-  await npm("@synapsed/web", "build");
+  await npm("@mygear/client", "build");
+  await npm("@mygear/web", "build");
   await cargo(["build", "--release"]);
-  const staging = await mkdtemp(join(tmpdir(), "synapsed-daemon-package-"));
+  const staging = await mkdtemp(join(tmpdir(), "mygear-daemon-package-"));
   try {
     await mkdir(join(staging, "bin"));
     const binaries = await binaryDirectory("release");
-    for (const name of ["synapsed", "synapsectl"]) {
+    for (const name of ["mygeard", "gear"]) {
       const destination = join(staging, "bin", name);
       await copyFile(join(binaries, name), destination);
       await chmod(destination, 0o755);
@@ -124,15 +124,15 @@ async function daemonArchive(version) {
     }
     for (const name of ["README.md", "CONTRIBUTE.md", "LICENSE-MIT", "LICENSE-APACHE", "THIRD-PARTY-NOTICES.txt"])
       await copyFile(join(root, name), join(staging, name));
-    await archive(staging, `Synapsed-${version}-${await target()}.tar.gz`);
+    await archive(staging, `MyGear-${version}-${await target()}.tar.gz`);
   } finally {
     await rm(staging, { recursive: true, force: true });
   }
 }
 async function pluginArchive(version) {
   requireMacos();
-  await npm("@synapsed/streamdeck", "build");
-  const staging = await mkdtemp(join(tmpdir(), "synapsed-streamdeck-package-"));
+  await npm("@mygear/streamdeck", "build");
+  const staging = await mkdtemp(join(tmpdir(), "mygear-streamdeck-package-"));
   try {
     // The SDK rewrites its input manifest; never pass it the source bundle.
     const stagedPlugin = join(staging, basename(plugin));
@@ -155,7 +155,7 @@ async function pluginArchive(version) {
     ]);
     const files = (await readdir(staging)).filter((name) => name.endsWith(".streamDeckPlugin"));
     if (files.length !== 1) throw new Error("Stream Deck pack did not create exactly one installable plugin.");
-    const destination = join(output, `Synapsed-${version}-macos-arm64.streamDeckPlugin`);
+    const destination = join(output, `MyGear-${version}-macos-arm64.streamDeckPlugin`);
     await copyFile(join(staging, files[0]), destination);
     await checksum(destination);
   } finally {
@@ -164,13 +164,13 @@ async function pluginArchive(version) {
 }
 async function trayArchive(version) {
   requireMacos();
-  await cargo(["build", "--release", "-p", "synapsed-macos-tray"]);
-  const staging = await mkdtemp(join(tmpdir(), "synapsed-tray-package-"));
+  await cargo(["build", "--release", "-p", "mygear-macos-tray"]);
+  const staging = await mkdtemp(join(tmpdir(), "mygear-tray-package-"));
   try {
-    const contents = join(staging, "Synapsed.app", "Contents");
+    const contents = join(staging, "MyGear.app", "Contents");
     await mkdir(join(contents, "MacOS"), { recursive: true });
-    const binary = join(contents, "MacOS", "synapsed-macos-tray");
-    await copyFile(join(await binaryDirectory("release"), "synapsed-macos-tray"), binary);
+    const binary = join(contents, "MacOS", "mygear-macos-tray");
+    await copyFile(join(await binaryDirectory("release"), "mygear-macos-tray"), binary);
     await chmod(binary, 0o755);
     await copyFile(join(root, "apps/macos-tray/Info.plist"), join(contents, "Info.plist"));
     await mkdir(join(contents, "Resources"), { recursive: true });
@@ -183,7 +183,7 @@ async function trayArchive(version) {
     ]);
     for (const name of ["LICENSE-MIT", "LICENSE-APACHE", "THIRD-PARTY-NOTICES.txt"])
       await copyFile(join(root, name), join(staging, name));
-    await archive(staging, `Synapsed-${version}-macos-arm64-tray.tar.gz`);
+    await archive(staging, `MyGear-${version}-macos-arm64-tray.tar.gz`);
     console.log("Tray archive is unsigned and not notarized.");
   } finally {
     await rm(staging, { recursive: true, force: true });
@@ -199,33 +199,33 @@ try {
       break;
     case "build-tray":
       requireMacos();
-      await cargo(["build", "-p", "synapsed-macos-tray"]);
+      await cargo(["build", "-p", "mygear-macos-tray"]);
       break;
     case "lint":
       // Clippy compiles the web-ui feature, which embeds the built dashboard.
-      await npm("@synapsed/client", "build");
-      await npm("@synapsed/web", "build");
+      await npm("@mygear/client", "build");
+      await npm("@mygear/web", "build");
       await cargo([
         "clippy",
         "--workspace",
         "--all-targets",
-        ...(!macos ? ["--exclude", "synapsed-macos-tray"] : []),
+        ...(!macos ? ["--exclude", "mygear-macos-tray"] : []),
         "--",
         "-D",
         "warnings",
       ]);
-      await npm("@synapsed/streamdeck", "typecheck");
-      await npm("@synapsed/web", "typecheck");
+      await npm("@mygear/streamdeck", "typecheck");
+      await npm("@mygear/web", "typecheck");
       break;
     case "test":
       await build();
       await run("npm", ["run", "api:check"]);
       await run("npm", ["run", "brand:check"]);
       await run("npm", ["run", "notices:check"]);
-      await cargo(["test", "--workspace", "--all-features", ...(!macos ? ["--exclude", "synapsed-macos-tray"] : [])]);
-      await npm("@synapsed/client", "test");
-      await npm("@synapsed/web", "test");
-      await npm("@synapsed/streamdeck", "test");
+      await cargo(["test", "--workspace", "--all-features", ...(!macos ? ["--exclude", "mygear-macos-tray"] : [])]);
+      await npm("@mygear/client", "test");
+      await npm("@mygear/web", "test");
+      await npm("@mygear/streamdeck", "test");
       await run(process.execPath, [
         "--test",
         "apps/omarchy/tests/model.test.mjs",
@@ -235,7 +235,7 @@ try {
       break;
     case "validate":
       requireMacos();
-      await npm("@synapsed/streamdeck", "validate");
+      await npm("@mygear/streamdeck", "validate");
       break;
     case "check-release":
       await versions(process.argv[3]);
@@ -253,7 +253,7 @@ try {
     case "pack-plugin":
       requireMacos();
       await mkdir(output, { recursive: true });
-      await npm("@synapsed/client", "build");
+      await npm("@mygear/client", "build");
       await pluginArchive(await versions());
       break;
     case "pack-tray":

@@ -10,13 +10,13 @@ import { fileURLToPath } from "node:url";
 const root = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 const version = `${JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version}.0`;
 const names = [
-  `Synapsed-${version}-aarch64-apple-darwin.tar.gz`,
-  `Synapsed-${version}-x86_64-unknown-linux-gnu.tar.gz`,
-  `Synapsed-${version}-macos-arm64.streamDeckPlugin`,
-  `Synapsed-${version}-macos-arm64-tray.tar.gz`,
+  `MyGear-${version}-aarch64-apple-darwin.tar.gz`,
+  `MyGear-${version}-x86_64-unknown-linux-gnu.tar.gz`,
+  `MyGear-${version}-macos-arm64.streamDeckPlugin`,
+  `MyGear-${version}-macos-arm64-tray.tar.gz`,
 ];
 function verify(t, change = () => {}, tag = `v${version}`) {
-  const directory = mkdtempSync(join(tmpdir(), "synapsed-release-"));
+  const directory = mkdtempSync(join(tmpdir(), "mygear-release-"));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const assets = join(directory, "release-assets");
   mkdirSync(assets);

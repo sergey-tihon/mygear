@@ -43,7 +43,7 @@ jobs:
       - run: npm run pack
       - uses: actions/upload-artifact@v7
         with:
-          name: synapsed-release-${{ matrix.target }}
+          name: mygear-release-${{ matrix.target }}
           path: |
             dist/*.tar.gz
             dist/*.streamDeckPlugin
@@ -64,7 +64,7 @@ jobs:
           node-version: 26
       - uses: actions/download-artifact@v8
         with:
-          pattern: synapsed-release-*
+          pattern: mygear-release-*
           path: release-assets
           merge-multiple: true
       - name: Verify release version and assets
@@ -76,6 +76,6 @@ jobs:
         run: |
           mapfile -d '' assets < <(find release-assets -maxdepth 1 -type f \( -name '*.tar.gz' -o -name '*.streamDeckPlugin' -o -name '*.sha256' \) -print0)
           gh release create "$GITHUB_REF_NAME" "${assets[@]}" \
-            --title "Synapsed $GITHUB_REF_NAME" \
+            --title "MyGear $GITHUB_REF_NAME" \
             --generate-notes \
             --verify-tag

@@ -12,7 +12,7 @@ if (!["generate", "check"].includes(mode) || process.argv.length !== 3) {
 }
 
 function generate(schema, generated) {
-  execFileSync("cargo", ["run", "-p", "synapsed-api", "--features", "schema", "--bin", "export-schema", "--", schema], {
+  execFileSync("cargo", ["run", "-p", "mygear-api", "--features", "schema", "--bin", "export-schema", "--", schema], {
     cwd: root,
     stdio: "inherit",
   });
@@ -50,7 +50,7 @@ try {
   const generated = path.join(root, "packages/client/src/generated");
   if (mode === "generate") generate(schema, generated);
   else {
-    temporary = await mkdtemp(path.join(tmpdir(), "synapsed-api-check-"));
+    temporary = await mkdtemp(path.join(tmpdir(), "mygear-api-check-"));
     const nextSchema = path.join(temporary, "schema");
     const nextGenerated = path.join(temporary, "generated");
     generate(nextSchema, nextGenerated);

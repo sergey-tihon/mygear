@@ -1,4 +1,4 @@
-import type { LogLevel } from "@synapsed/client";
+import type { LogLevel } from "@mygear/client";
 export type KindFilter = "usb" | "display" | "bluetooth";
 export type AttachmentFilter = "all" | "host" | "dock" | "monitor";
 export type DriverFilter = "any" | "specialized" | "generic" | "none";

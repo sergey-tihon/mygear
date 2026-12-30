@@ -8,11 +8,15 @@ import { Resvg } from "@resvg/resvg-js";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const outputs = new Map();
 const mono = await readFile(join(root, "assets/brand/mark-mono.svg"), "utf8");
-// Detailed app tile for large surfaces; simplified tile/mark for small, tray and favicon sizes.
-const tile = await readFile(join(root, "assets/brand/mark-tile.svg"), "utf8");
-const tileSmall = await readFile(join(root, "assets/brand/mark-tile-small.svg"), "utf8");
-const monoWhite = mono.replaceAll("#000", "#FFFFFF");
-const appTile = (size) => svgRender(size < 128 ? tileSmall : tile, size);
+const tile = await readFile(join(root, "assets/brand/mark-tile-small.svg"), "utf8");
+const monoWhite = mono.replace('fill="#000"', 'fill="#FFFFFF"');
+const appTile = (size) => svgRender(tile, size);
+
+// The inspector imports the standalone tile SVG; keep both SVG outlines identical.
+const markPath = mono.match(/<path d="([^"]+)"/)?.[1];
+if (!markPath || tile.match(/<path d="([^"]+)"/)?.[1] !== markPath) {
+  throw new Error("Expected the same mark path in mark-mono.svg and mark-tile-small.svg");
+}
 
 function svgRender(source, size, background = undefined) {
   const options = { fitTo: { mode: "width", value: size }, ...(background ? { background } : {}) };
@@ -85,39 +89,25 @@ function pngRgba(png) {
   }
   return pixels;
 }
-add("apps/web/public/favicon.svg", tileSmall);
+add("apps/web/public/favicon.svg", tile);
 add("apps/web/public/favicon.ico", ico([16, 32, 48].map((size) => [size, appTile(size)])));
 add("apps/web/public/apple-touch-icon.png", svgRender(tile, 180, "#000000"));
-const sd = "apps/streamdeck/com.sergey-tihon.synapsed.sdPlugin/";
+const sd = "apps/streamdeck/com.sergey-tihon.mygear.sdPlugin/";
 add(`${sd}imgs/plugin/marketplace.png`, appTile(256));
 add(`${sd}imgs/plugin/marketplace@2x.png`, appTile(512));
 add(`${sd}imgs/plugin/category-icon.png`, svgRender(monoWhite, 28));
 add(`${sd}imgs/plugin/category-icon@2x.png`, svgRender(monoWhite, 56));
 add(`${sd}imgs/actions/characteristic/icon.png`, svgRender(monoWhite, 20));
 add(`${sd}imgs/actions/characteristic/icon@2x.png`, svgRender(monoWhite, 40));
-add(`${sd}imgs/actions/characteristic/key.png`, svgRender(tileSmall, 72));
-add(`${sd}imgs/actions/characteristic/key@2x.png`, svgRender(tileSmall, 144));
+add(`${sd}imgs/actions/characteristic/key.png`, appTile(72));
+add(`${sd}imgs/actions/characteristic/key@2x.png`, appTile(144));
 
-// Mono mark paths are the single source for the Omarchy glyph and Stream Deck key mark.
-const monoPaths = [...mono.matchAll(/<path stroke-width="(\d+)" d="([^"]+)"\/>/g)].map(([, width, d]) => ({
-  width: Number(width),
-  d,
-}));
-if (monoPaths.length !== 2) throw new Error("Expected two stroked paths in mark-mono.svg");
-const qmlPaths = monoPaths
-  .map(
-    ({ width, d }) =>
-      `    ShapePath {\n        strokeWidth: ${width}\n        capStyle: ShapePath.RoundCap\n        joinStyle: ShapePath.RoundJoin\n        strokeColor: foregroundColor\n        fillColor: "transparent"\n        PathSvg { path: "${d}" }\n    }\n`,
-  )
-  .join("");
 add(
   "apps/omarchy/BrandGlyph.qml",
-  `import QtQuick\nimport QtQuick.Shapes\n\nShape {\n    id: brandGlyph\n    property color foregroundColor: "white"\n    transform: Scale {\n        xScale: Math.min(brandGlyph.width, brandGlyph.height) / 1024\n        yScale: Math.min(brandGlyph.width, brandGlyph.height) / 1024\n    }\n\n${qmlPaths}}\n`,
+  `import QtQuick\nimport QtQuick.Shapes\n\nShape {\n    id: brandGlyph\n    property color foregroundColor: "white"\n    transform: Scale {\n        xScale: Math.min(brandGlyph.width, brandGlyph.height) / 1024\n        yScale: Math.min(brandGlyph.width, brandGlyph.height) / 1024\n    }\n\n    ShapePath {\n        strokeWidth: -1\n        fillColor: foregroundColor\n        PathSvg { path: "${markPath}" }\n    }\n}\n`,
 );
 
-const keyMarkPaths = (stroke) =>
-  monoPaths.map(({ width, d }) => `<path d="${d}" stroke="${stroke}" stroke-width="${width}"/>`).join("");
-const keyMark = `<g transform="translate(22 36) scale(.0977)" fill="none" stroke-linecap="round" stroke-linejoin="round">${keyMarkPaths("url(#m)")}</g>`;
+const keyMark = `<path transform="translate(22 36) scale(.0977)" d="${markPath}" fill="url(#m)" stroke="none"/>`;
 function keySvg(kind) {
   const glyphs = {
     configure: keyMark,
@@ -127,7 +117,7 @@ function keySvg(kind) {
     enum: `<rect x="44" y="72" width="56" height="18" rx="4"/><rect x="44" y="101" width="56" height="18" rx="4"/><rect x="44" y="130" width="56" height="18" rx="4"/>`,
     action: `<path d="M82 52 49 108h26l-8 40 39-58H79z"/>`,
     string: `<path d="M44 76h56M72 76v68M52 144h40M107 80h34m-17 0v64m-15 0h30"/>`,
-    offline: `${keyMark}<path d="M42 42l104 104" stroke="#6CE3E7"/>`,
+    offline: `${keyMark}<path d="M34 46l80 80" stroke="#11151C" stroke-width="15"/><path d="M34 46l80 80" stroke="#6CE3E7"/>`,
   };
   return `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#8E86DC"/><stop offset="1" stop-color="#6CE3E7"/></linearGradient><linearGradient id="m" x1="0" y1="232" x2="0" y2="792" gradientUnits="userSpaceOnUse"><stop stop-color="#6CE3E7"/><stop offset=".5" stop-color="#7AB8EA"/><stop offset="1" stop-color="#8E86DC"/></linearGradient></defs><rect width="144" height="144" rx="20" fill="#11151C"/><path d="M0 0h144v6H0z" fill="url(#g)"/><g fill="none" stroke="#E6E9F5" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${glyphs[kind]}</g></svg>`;
 }
@@ -165,7 +155,7 @@ if (mode === "generate") {
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
-  const temp = await mkdtemp(join(tmpdir(), "synapsed-brand-"));
+  const temp = await mkdtemp(join(tmpdir(), "mygear-brand-"));
   try {
     await materialize(temp);
     for (const path of outputs.keys()) {

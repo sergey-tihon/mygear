@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   DIAL_ACTION_UUID,
@@ -39,10 +40,23 @@ describe("action settings", () => {
     });
   });
 
-  it("maps only the new action UUIDs and trims optional titles", () => {
+  it("matches the MyGear manifest action registrations without aliasing legacy IDs", () => {
+    const manifest = JSON.parse(
+      readFileSync(new URL("../com.sergey-tihon.mygear.sdPlugin/manifest.json", import.meta.url), "utf8"),
+    );
+    expect(manifest.UUID).toBe("com.sergey-tihon.mygear");
+    expect(manifest.Actions).toMatchObject([
+      { Name: "Key", UUID: KEY_ACTION_UUID, Controllers: ["Keypad"] },
+      { Name: "Dial", UUID: DIAL_ACTION_UUID, Controllers: ["Encoder"] },
+    ]);
     expect(actionKind(KEY_ACTION_UUID)).toBe("key");
     expect(actionKind(DIAL_ACTION_UUID)).toBe("dial");
-    expect(actionKind("com.sergey-tihon.synapsed.characteristic")).toBeUndefined();
+    for (const action of ["key", "dial", "characteristic"]) {
+      expect(actionKind(`com.sergey-tihon.synapsed.${action}`)).toBeUndefined();
+    }
+  });
+
+  it("trims optional titles", () => {
     expect(customTitle({ title: "  Desk up  " })).toBe("Desk up");
     expect(customTitle({ title: "   " })).toBeUndefined();
   });

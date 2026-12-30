@@ -9,8 +9,8 @@ import {
   type LogEntry,
   type Snapshot,
   type StatusResponse,
-  type SynapsedClient,
-} from "@synapsed/client";
+  type MyGearClient,
+} from "@mygear/client";
 
 export interface CommandResult {
   message: string;
@@ -64,7 +64,7 @@ export function characteristicKey(deviceId: string, characteristicId: string): s
   return JSON.stringify([deviceId, characteristicId]);
 }
 
-export interface SynapsedSession {
+export interface MyGearSession {
   snapshot(): Snapshot | null;
   connection(): ClientStatus;
   serviceError(): string;
@@ -79,13 +79,13 @@ export interface SynapsedSession {
   getInventory(options?: { signal?: AbortSignal }): Promise<InventoryResponse>;
 }
 
-export const SessionContext = createContext<SynapsedSession>();
+export const SessionContext = createContext<MyGearSession>();
 
-export function useSession(): SynapsedSession {
+export function useSession(): MyGearSession {
   return useContext(SessionContext);
 }
 
-export function createSynapsedSession(): SynapsedSession {
+export function createMyGearSession(): MyGearSession {
   const [state, setState] = createStore<{ snapshot: Snapshot | null }>({ snapshot: null });
   const [connection, setConnection] = createSignal<ClientStatus>("connecting");
   const [serviceError, setServiceError] = createSignal("");
@@ -100,7 +100,7 @@ export function createSynapsedSession(): SynapsedSession {
   const pendingOperations = new Map<string, number>();
   const operationRequests = new Map<number, AbortController>();
   let reducerState: SessionReducerState = { instanceId: null, logs: [], changes: [], results: new Map() };
-  let client: SynapsedClient | undefined;
+  let client: MyGearClient | undefined;
   let unsubscribe: (() => void) | undefined;
   let statusController: AbortController | undefined;
   let nextOperation = 0;
@@ -179,7 +179,7 @@ export function createSynapsedSession(): SynapsedSession {
   async function restartDriver(driverId: string): Promise<Snapshot> {
     const currentClient = client;
     if (!alive || !currentClient || connection() !== "connected") {
-      throw new Error("Connect to the Synapsed service before restarting a driver.");
+      throw new Error("Connect to the MyGear service before restarting a driver.");
     }
     return currentClient.restartDriver(driverId);
   }
@@ -306,7 +306,7 @@ export function createSynapsedSession(): SynapsedSession {
     execute,
     restartDriver,
     getInventory(options) {
-      if (!alive || !client) return Promise.reject(new Error("The Synapsed service connection is not ready."));
+      if (!alive || !client) return Promise.reject(new Error("The MyGear service connection is not ready."));
       return client.getInventory(options);
     },
   };

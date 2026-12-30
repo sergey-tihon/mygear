@@ -21,4 +21,4 @@ None.
 
 ## Impact
 
-`crates/synapsed-plugins/tests`, `crates/synapsed/tests`, `deploy`, `scripts`, CI.
+`crates/mygear-plugins/tests`, `crates/mygeard/tests`, `deploy`, `scripts`, CI.

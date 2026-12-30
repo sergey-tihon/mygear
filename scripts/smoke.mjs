@@ -18,9 +18,10 @@ const { stdout: metadata } = await execute("cargo", ["metadata", "--no-deps", "-
   cwd: root,
 });
 const binaries = join(JSON.parse(metadata).target_directory, host, "debug");
-const temporary = await mkdtemp(join(tmpdir(), "synapsed-no-package-smoke-"));
+const temporary = await mkdtemp(join(tmpdir(), "mygear-no-package-smoke-"));
 const plugins = join(temporary, "drivers");
 const config = join(temporary, "config.toml");
+const env = { HOME: temporary, XDG_CONFIG_HOME: join(temporary, "config"), RUST_LOG: "" };
 await mkdir(plugins);
 const reservation = createServer();
 await new Promise((accept, reject) => {
@@ -33,7 +34,9 @@ const endpoint = `http://127.0.0.1:${port}`;
 let daemon;
 let exited;
 let stderr = "";
-const cli = (...args) => execute(join(binaries, "synapsectl"), ["--endpoint", endpoint, ...args], { timeout: 10_000 });
+const gear = (args, overrides) =>
+  execute(join(binaries, "gear"), args, { env: { ...env, ...overrides }, timeout: 10_000 });
+const cli = (...args) => gear(["--endpoint", endpoint, ...args]);
 async function configure(extra = "") {
   await writeFile(
     config,
@@ -42,7 +45,7 @@ async function configure(extra = "") {
 }
 async function start() {
   stderr = "";
-  daemon = spawn(join(binaries, "synapsed"), ["--config", config], { stdio: ["ignore", "pipe", "pipe"] });
+  daemon = spawn(join(binaries, "mygeard"), ["--config", config], { env, stdio: ["ignore", "pipe", "pipe"] });
   daemon.stdout.resume();
   daemon.stderr.on("data", (data) => {
     stderr = (stderr + data.toString()).slice(-32_768);
@@ -100,7 +103,8 @@ async function firstSubscriptionSnapshot(client) {
   }
 }
 async function watchInitial() {
-  const child = spawn(join(binaries, "synapsectl"), ["--endpoint", endpoint, "--json", "watch"], {
+  const child = spawn(join(binaries, "gear"), ["--endpoint", endpoint, "--json", "watch"], {
+    env,
     stdio: ["ignore", "pipe", "pipe"],
   });
   child.stderr.resume();
@@ -143,6 +147,20 @@ try {
   const snapshot = JSON.parse((await cli("--json", "devices")).stdout);
   assert.deepEqual(first.drivers, []);
   assert.deepEqual(snapshot.devices, []);
+  assert.match(await (await fetch(`${endpoint}/`)).text(), /<title>MyGear<\/title>/);
+  const legacy = join(env.XDG_CONFIG_HOME, "synapsed");
+  const current = join(env.XDG_CONFIG_HOME, "mygear");
+  await mkdir(legacy, { recursive: true });
+  await mkdir(current);
+  await writeFile(join(legacy, "client.toml"), "not a MyGear config\n");
+  const invalidEndpoint = "https://localhost";
+  const status = ["--json", "status"];
+  const checkNode = ({ stdout }) => assert.equal(JSON.parse(stdout).node.nodeId, first.node.nodeId);
+  checkNode(await gear(status, { MYGEAR_ENDPOINT: endpoint }));
+  await writeFile(join(current, "client.toml"), `endpoint = ${JSON.stringify(endpoint)}\n`);
+  checkNode(await gear(status, { SYNAPSED_ENDPOINT: invalidEndpoint }));
+  await assert.rejects(gear(status, { MYGEAR_ENDPOINT: invalidEndpoint }), (error) => error.code === 2);
+  checkNode(await gear(["--endpoint", endpoint, ...status], { MYGEAR_ENDPOINT: invalidEndpoint }));
   const client = createClient({ baseUrl: endpoint });
   try {
     assert.equal((await firstSubscriptionSnapshot(client)).node.instanceId, first.node.instanceId);
@@ -191,7 +209,7 @@ try {
   ]) {
     await writeFile(config, invalid);
     await assert.rejects(
-      execute(join(binaries, "synapsed"), ["--config", config], { timeout: 6_000 }),
+      execute(join(binaries, "mygeard"), ["--config", config], { env, timeout: 6_000 }),
       (error) => error.code === 1,
     );
   }

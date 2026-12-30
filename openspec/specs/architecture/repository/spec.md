@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Fixes who owns what in the repository, which way dependencies point, what is supported and what counts as evidence.
+Fixes who owns what in the MyGear repository, which way dependencies point, what is supported and what counts as evidence.
 
 ## Requirements
 
@@ -67,21 +67,21 @@ LAN access and discovery, Home Assistant, system metrics, agent integrations and
 
 ## Reference
 
-![Synapsed architecture](../synapsed-architecture.svg)
+![MyGear architecture](../mygear-architecture.svg)
 
 ### Ownership map
 
 | Location                                                         | Responsibility                                                   | Spec                                                                                                                            |
 | ---------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `crates/synapsed-api`                                            | Public data types and JSON Schema export                         | [characteristic model](../../protocols/characteristic-model/spec.md)                                                            |
-| `crates/synapsed-core`                                           | Registry, state publication, operation leases                    | [command transactions](../../daemon/command-transactions/spec.md)                                                               |
-| `crates/synapsed-ddc`                                            | macOS and Linux DDC/CI transport                                 | [DDC/CI](../../protocols/ddc-ci/spec.md)                                                                                        |
-| `crates/synapsed-bluetooth`                                      | macOS and Linux Bluetooth LE transport                           | [Bluetooth LE](../../protocols/bluetooth-le/spec.md)                                                                            |
-| `crates/synapsed-inventory`                                      | Passive hardware collectors and topology                         | [hardware inventory](../../daemon/hardware-inventory/spec.md)                                                                   |
-| `crates/synapsed-plugins`                                        | Package catalog, Lua runtimes, arbitration, capabilities         | [driver packages](../../daemon/driver-packages/spec.md), [driver runtime](../../daemon/driver-runtime/spec.md)                  |
-| `crates/synapsed`                                                | Daemon: configuration, HTTP/WebSocket server, logs, embedded web | [configuration and lifecycle](../../daemon/configuration-and-lifecycle/spec.md), [local API](../../protocols/local-api/spec.md) |
-| `crates/synapsed-client`, `packages/client`                      | Shared Rust and TypeScript clients                               | [client transport](../../protocols/client-transport/spec.md)                                                                    |
-| `crates/synapsectl`                                              | Command-line client                                              | [CLI](../../apps/cli/spec.md)                                                                                                   |
+| `crates/mygear-api`                                              | Public data types and JSON Schema export                         | [characteristic model](../../protocols/characteristic-model/spec.md)                                                            |
+| `crates/mygear-core`                                             | Registry, state publication, operation leases                    | [command transactions](../../daemon/command-transactions/spec.md)                                                               |
+| `crates/mygear-ddc`                                              | macOS and Linux DDC/CI transport                                 | [DDC/CI](../../protocols/ddc-ci/spec.md)                                                                                        |
+| `crates/mygear-bluetooth`                                        | macOS and Linux Bluetooth LE transport                           | [Bluetooth LE](../../protocols/bluetooth-le/spec.md)                                                                            |
+| `crates/mygear-inventory`                                        | Passive hardware collectors and topology                         | [hardware inventory](../../daemon/hardware-inventory/spec.md)                                                                   |
+| `crates/mygear-plugins`                                          | Package catalog, Lua runtimes, arbitration, capabilities         | [driver packages](../../daemon/driver-packages/spec.md), [driver runtime](../../daemon/driver-runtime/spec.md)                  |
+| `crates/mygeard`                                                 | Daemon: configuration, HTTP/WebSocket server, logs, embedded web | [configuration and lifecycle](../../daemon/configuration-and-lifecycle/spec.md), [local API](../../protocols/local-api/spec.md) |
+| `crates/mygear-client`, `packages/client`                        | Shared Rust and TypeScript clients                               | [client transport](../../protocols/client-transport/spec.md)                                                                    |
+| `crates/gear`                                                    | Command-line client                                              | [CLI](../../apps/cli/spec.md)                                                                                                   |
 | `apps/web`, `apps/streamdeck`, `apps/macos-tray`, `apps/omarchy` | User interfaces                                                  | [apps](../../apps)                                                                                                              |
 | `drivers/*`                                                      | Installed Lua device policy                                      | [devices](../../devices)                                                                                                        |
 | `deploy`, `scripts`                                              | Installers, service templates, build and release tooling         | [distribution](../../distribution)                                                                                              |
@@ -97,5 +97,5 @@ The root npm workspaces are `packages/client`, `apps/web` and `apps/streamdeck`.
 | LAN access and discovery | Opt-in authenticated API with non-secret mDNS advertisements. No replication or federation.                                                      |
 | Home Assistant           | `integrations/home-assistant`, using the same API after authenticated network access exists. No HAP bridge or MQTT adapter in the local release. |
 | System metrics           | Read-only Rust capabilities with Lua drivers that declare metric characteristics.                                                                |
-| Agents                   | `integrations/agents` skills that call the CLI, later possibly a stdio `synapsectl mcp`. No separate privileged API.                             |
+| Agents                   | `integrations/agents` skills that call the CLI, later possibly a stdio `gear mcp`. No separate privileged API.                                   |
 | Security-login devices   | A driver only after a supported transport and exact model are verified. No credential extraction.                                                |

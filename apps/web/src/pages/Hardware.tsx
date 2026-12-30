@@ -1,5 +1,5 @@
 import { createEffect, createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
-import type { InventoryResponse } from "@synapsed/client";
+import type { InventoryResponse } from "@mygear/client";
 import { applyFilters, groupByAttachment } from "../inventory";
 import type { HardwareFilters } from "../router";
 import FilterBar from "../components/FilterBar";

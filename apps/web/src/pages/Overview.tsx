@@ -1,5 +1,5 @@
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
-import type { InventoryResponse } from "@synapsed/client";
+import type { InventoryResponse } from "@mygear/client";
 import { DEFAULT_HARDWARE_FILTERS, href } from "../router";
 import DriverDiscoveryStatus from "../components/DriverDiscoveryStatus";
 import { useSession } from "../session";
@@ -220,7 +220,7 @@ export default function Overview() {
         </Show>
       </section>
 
-      <nav class="quick-links" aria-label="Explore Synapsed">
+      <nav class="quick-links" aria-label="Explore MyGear">
         <a href="#/hardware">
           <span>01</span>
           <strong>Hardware</strong>

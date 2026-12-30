@@ -1,5 +1,5 @@
 import { createEffect, createMemo, For, Show } from "solid-js";
-import { characteristicSections, type Characteristic } from "@synapsed/client";
+import { characteristicSections, type Characteristic } from "@mygear/client";
 import CharacteristicCard from "../CharacteristicCard";
 import { characteristicElementId, DEFAULT_HARDWARE_FILTERS, href } from "../router";
 import { characteristicKey, useSession } from "../session";
