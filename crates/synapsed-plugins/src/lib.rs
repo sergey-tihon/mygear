@@ -713,8 +713,9 @@ impl Coordinator {
                         while let Ok(event) = observed.try_recv() {
                             host.observation(event).await;
                         }
-                        let _ = reply.send(result);
+                        // A completed restart must not leave the next request seeing Busy.
                         drop(guard);
+                        let _ = reply.send(result);
                     }
                     Some(HostCommand::Shutdown { deadline, reply }) => {
                         let result = host.stop(deadline).await;

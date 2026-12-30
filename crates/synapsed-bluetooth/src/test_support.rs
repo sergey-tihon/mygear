@@ -1,8 +1,11 @@
 //! In-memory Bluetooth backend for deterministic owner tests.
 
-use crate::{BackendEvent, BackendFuture, BluetoothBackend, Uuid};
+use crate::{
+    BackendEvent, BackendFuture, BluetoothBackend, ConnectedPeripheral, ScanFilter, Uuid,
+    name_matches,
+};
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     sync::{Arc, Mutex},
     time::Instant,
 };
@@ -41,8 +44,14 @@ pub struct FakeWrite {
 pub struct FakeState {
     /// Advertised fake peripherals.
     pub peripherals: Vec<FakePeripheral>,
+    /// Keys visible only through connected service lookup.
+    pub connected_only: HashSet<String>,
+    /// Signals that a lookup has started, then waits for a permit to complete it.
+    pub lookup_gate: Option<(Arc<Semaphore>, Arc<Semaphore>)>,
     /// Characteristic writes recorded in order.
     pub writes: Vec<FakeWrite>,
+    /// Number of subscription attempts.
+    pub subscriptions: usize,
     /// Number of connect attempts.
     pub connects: usize,
     /// Make connect attempts fail.
@@ -51,6 +60,8 @@ pub struct FakeState {
     pub connect_gate: Option<Arc<Semaphore>>,
     /// Make characteristic writes fail.
     pub fail_writes: bool,
+    /// Delay each write to model a slow peripheral.
+    pub write_delay: std::time::Duration,
     /// Keys released by the owner.
     pub forgotten: Vec<String>,
     /// Event channel installed when scanning starts.
@@ -78,6 +89,7 @@ impl BluetoothBackend for FakeBackend {
                 state
                     .peripherals
                     .iter()
+                    .filter(|peripheral| !state.connected_only.contains(&peripheral.key))
                     .map(|peripheral| {
                         (
                             peripheral.key.clone(),
@@ -98,6 +110,38 @@ impl BluetoothBackend for FakeBackend {
             Ok(())
         })
     }
+    fn retrieve_connected(
+        &mut self,
+        filter: &ScanFilter,
+    ) -> BackendFuture<Vec<ConnectedPeripheral>> {
+        let state = self.state.clone();
+        let filter = filter.clone();
+        Box::pin(async move {
+            let gate = lock(&state).lookup_gate.clone();
+            if let Some((started, release)) = gate {
+                started.add_permits(1);
+                release.acquire().await.unwrap().forget();
+            }
+            let state = lock(&state);
+            Ok(state
+                .peripherals
+                .iter()
+                .filter(|peripheral| {
+                    state.connected_only.contains(&peripheral.key)
+                        && filter
+                            .connected_service
+                            .is_some_and(|service| peripheral.services.contains(&service))
+                        && name_matches(&filter, peripheral.name.as_deref())
+                })
+                .map(|peripheral| ConnectedPeripheral {
+                    key: peripheral.key.clone(),
+                    name: peripheral.name.clone(),
+                    sequence: 0,
+                })
+                .collect())
+        })
+    }
+
     fn forget(&mut self, key: &str, _sequence: u64) {
         lock(&self.state).forgotten.push(key.to_owned());
     }
@@ -158,6 +202,10 @@ impl BluetoothBackend for FakeBackend {
         let state = self.state.clone();
         let key = key.to_owned();
         Box::pin(async move {
+            let delay = lock(&state).write_delay;
+            if !delay.is_zero() {
+                tokio::time::sleep(delay).await;
+            }
             let mut state = lock(&state);
             if state.fail_writes {
                 return Err(DriverError::new(
@@ -179,7 +227,8 @@ impl BluetoothBackend for FakeBackend {
         let state = self.state.clone();
         let key = key.to_owned();
         Box::pin(async move {
-            let state = lock(&state);
+            let mut state = lock(&state);
+            state.subscriptions += 1;
             if state.peripherals.iter().any(|peripheral| {
                 peripheral.key == key && peripheral.values.contains_key(&characteristic)
             }) {

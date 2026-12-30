@@ -28,6 +28,8 @@ struct Permissions {
 struct ScanPermissions {
     services: Vec<String>,
     name_prefixes: Vec<String>,
+    #[serde(default)]
+    connected_service: Option<String>,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -121,6 +123,18 @@ impl Permissions {
                 access,
             });
         }
+        let connected_service = permissions
+            .scan
+            .connected_service
+            .as_deref()
+            .map(Uuid::parse_str)
+            .transpose()
+            .map_err(|_| denied())?;
+        if connected_service.is_some()
+            && (prefix_count == 0 || !writes.is_empty() || !notifies.is_empty())
+        {
+            return Err(denied());
+        }
         let all_codes = (0..characteristics.len())
             .map(|index| index as u8)
             .collect();
@@ -128,6 +142,7 @@ impl Permissions {
             scan: ScanFilter {
                 services,
                 name_prefixes: permissions.scan.name_prefixes,
+                connected_service,
             },
             characteristics,
             all_codes,
@@ -651,6 +666,25 @@ fn valid_id(id: &str) -> bool {
                 || character.is_ascii_digit()
                 || matches!(character, '_' | '-')
         })
+}
+
+#[cfg(test)]
+#[test]
+fn connected_lookup_requires_name_filters_and_read_only_permissions() {
+    let mut permission = serde_json::json!({
+        "scan": {"services": [], "namePrefixes": ["Example"],
+                 "connectedService": "0000180f-0000-1000-8000-00805f9b34fb"},
+        "characteristics": [{"id": "value", "uuid": "00002a19-0000-1000-8000-00805f9b34fb", "access": ["read"]}]
+    });
+    assert!(Permissions::parse(&permission).is_ok());
+    for access in [["read", "write"], ["read", "notify"]] {
+        permission["characteristics"][0]["access"] = serde_json::json!(access);
+        assert!(Permissions::parse(&permission).is_err());
+    }
+    permission["characteristics"][0]["access"] = serde_json::json!(["read"]);
+    permission["scan"]["namePrefixes"] = serde_json::json!([]);
+    permission["scan"]["services"] = serde_json::json!(["0000180f-0000-1000-8000-00805f9b34fb"]);
+    assert!(Permissions::parse(&permission).is_err());
 }
 
 fn denied() -> DriverError {

@@ -4,11 +4,11 @@ use std::{
     time::{Duration, Instant},
 };
 use synapsed_bluetooth::{
-    BluetoothClient, FinalWrite, RepeatSpec, ScanFilter,
+    BackendEvent, BluetoothClient, FinalWrite, RepeatSpec, ScanFilter,
     test_support::{FakeBackend, FakePeripheral, FakeState, FakeStateHandle, drop_link},
 };
 use synapsed_core::{EndpointGates, EndpointToken, ErrorCode, OperationContext};
-use tokio::sync::mpsc;
+use tokio::sync::{Semaphore, mpsc};
 use uuid::Uuid;
 
 const SERVICE: Uuid = Uuid::from_u128(1);
@@ -41,6 +41,7 @@ async fn enumerate(client: &BluetoothClient) -> EndpointToken {
         .enumerate(ScanFilter {
             services: vec![SERVICE],
             name_prefixes: vec!["Desk".to_owned()],
+            connected_service: None,
         })
         .await
         .unwrap();
@@ -119,6 +120,7 @@ async fn matching_advertisements_are_returned_and_nonmatches_are_ignored() {
         .enumerate(ScanFilter {
             services: vec![],
             name_prefixes: vec!["Desk".to_owned()],
+            connected_service: None,
         })
         .await
         .unwrap();
@@ -137,6 +139,83 @@ async fn matching_advertisements_are_returned_and_nonmatches_are_ignored() {
 }
 
 #[tokio::test]
+async fn connected_only_discovery_does_not_expand_other_scan_filters() {
+    let mut device = peripheral("shared", "Desk 1");
+    device.services.push(SERVICE);
+    let state = state_with(vec![device]);
+    state.lock().unwrap().connected_only.insert("shared".into());
+    let client = start_client(&state);
+    let ordinary = ScanFilter {
+        services: vec![SERVICE],
+        name_prefixes: vec!["Desk".to_owned()],
+        connected_service: None,
+    };
+    assert!(
+        client
+            .enumerate(ordinary.clone())
+            .await
+            .unwrap()
+            .endpoints
+            .is_empty()
+    );
+    let connected = ScanFilter {
+        connected_service: Some(SERVICE),
+        ..ordinary.clone()
+    };
+    let endpoint = client.enumerate(connected.clone()).await.unwrap().endpoints[0].token;
+    assert!(
+        client
+            .enumerate(ordinary.clone())
+            .await
+            .unwrap()
+            .endpoints
+            .is_empty()
+    );
+    let other_service = ScanFilter {
+        connected_service: Some(OTHER),
+        ..ordinary.clone()
+    };
+    assert!(
+        client
+            .enumerate(other_service)
+            .await
+            .unwrap()
+            .endpoints
+            .is_empty()
+    );
+
+    let events = state.lock().unwrap().events.clone().unwrap();
+    events
+        .send(BackendEvent::Advertisement {
+            key: "shared".into(),
+            name: Some("Desk 1".into()),
+            services: vec![SERVICE],
+            sequence: 1,
+        })
+        .await
+        .unwrap();
+    tokio::time::timeout(Duration::from_secs(1), async {
+        loop {
+            let scan = client.enumerate(ordinary.clone()).await.unwrap();
+            if let Some(device) = scan.endpoints.first() {
+                assert_eq!(device.token, endpoint);
+                break;
+            }
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap();
+    let scan = client.enumerate(connected).await.unwrap();
+    assert_eq!(scan.endpoints.len(), 1);
+    assert_eq!(scan.endpoints[0].token, endpoint);
+    client
+        .shutdown(Instant::now() + Duration::from_secs(1))
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
 async fn rejected_advertisements_release_backend_state() {
     let state = state_with(vec![
         peripheral("desk-key", "Desk 1"),
@@ -147,6 +226,7 @@ async fn rejected_advertisements_release_backend_state() {
         .enumerate(ScanFilter {
             services: vec![],
             name_prefixes: vec!["Desk".to_owned()],
+            connected_service: None,
         })
         .await
         .unwrap();
@@ -179,6 +259,7 @@ async fn connect_reports_pending_then_ready_and_surfaces_the_previous_failure() 
                 .enumerate(ScanFilter {
                     services: vec![],
                     name_prefixes: vec!["Desk".to_owned()],
+                    connected_service: None,
                 })
                 .await
                 .unwrap();
@@ -298,8 +379,30 @@ async fn grant_revocation_and_duration_expiry_run_final_writes() {
         .await
         .unwrap();
     context.finish();
+
+    let started = Arc::new(Semaphore::new(0));
+    let release = Arc::new(Semaphore::new(0));
+    state.lock().unwrap().lookup_gate = Some((started.clone(), release.clone()));
+    let lookup = tokio::spawn({
+        let client = client.clone();
+        async move {
+            client
+                .enumerate(ScanFilter {
+                    services: vec![],
+                    name_prefixes: vec!["Desk".to_owned()],
+                    connected_service: Some(SERVICE),
+                })
+                .await
+        }
+    });
+    tokio::time::timeout(Duration::from_secs(1), started.acquire())
+        .await
+        .unwrap()
+        .unwrap()
+        .forget();
+
     grant.revoke();
-    tokio::time::timeout(Duration::from_millis(100), async {
+    tokio::time::timeout(Duration::from_millis(500), async {
         loop {
             if write_bytes(&state).ends_with(&[vec![90], vec![91]]) {
                 break;
@@ -309,6 +412,9 @@ async fn grant_revocation_and_duration_expiry_run_final_writes() {
     })
     .await
     .unwrap();
+    assert!(!lookup.is_finished());
+    release.add_permits(1);
+    assert_eq!(lookup.await.unwrap().unwrap().endpoints[0].token, endpoint);
     client
         .shutdown(Instant::now() + Duration::from_secs(1))
         .await
@@ -347,6 +453,57 @@ async fn grant_revocation_and_duration_expiry_run_final_writes() {
     .unwrap();
     client
         .shutdown(Instant::now() + Duration::from_secs(1))
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn overdue_repeat_ticks_do_not_starve_connected_lookup() {
+    let state = state_with(vec![peripheral("desk-key", "Desk 1")]);
+    state.lock().unwrap().write_delay = Duration::from_millis(150);
+    let client = start_client(&state);
+    let endpoint = enumerate(&client).await;
+    connect(&client, endpoint).await;
+    let grant = EndpointGates::default()
+        .activate("pkg", "desk", 1, vec![endpoint])
+        .unwrap();
+    let context = operation(&grant).await;
+    client
+        .start_repeat(
+            context.clone(),
+            endpoint,
+            repeat(
+                Duration::from_millis(100),
+                Duration::from_secs(4),
+                final_writes(),
+            ),
+        )
+        .await
+        .unwrap();
+    context.finish();
+    tokio::time::timeout(Duration::from_secs(1), async {
+        while write_bytes(&state).len() < 2 {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+
+    let scan = tokio::time::timeout(
+        Duration::from_millis(1250),
+        client.enumerate(ScanFilter {
+            services: vec![],
+            name_prefixes: vec!["Desk".to_owned()],
+            connected_service: Some(SERVICE),
+        }),
+    )
+    .await
+    .expect("an overdue repeat ticker starved connected discovery")
+    .unwrap();
+    assert_eq!(scan.endpoints[0].token, endpoint);
+    assert!(!write_bytes(&state).ends_with(&[vec![90], vec![91]]));
+    client
+        .shutdown(Instant::now() + Duration::from_secs(2))
         .await
         .unwrap();
 }

@@ -1,0 +1,19 @@
+{
+  "apiVersion": 1,
+  "id": "immurok-ik-1",
+  "version": "0.1.0",
+  "entry": "driver.lua",
+  "dependencies": [],
+  "supersedes": [],
+  "capabilities": { "bluetooth": 1 },
+  "permissions": {
+    "bluetooth": {
+      "scan": {
+        "services": [],
+        "namePrefixes": ["immurok IK-1"],
+        "connectedService": "0000180f-0000-1000-8000-00805f9b34fb"
+      },
+      "characteristics": [{ "id": "battery", "uuid": "00002a19-0000-1000-8000-00805f9b34fb", "access": ["read"] }]
+    }
+  }
+}

@@ -43,7 +43,7 @@ npm run build:server  # shared client + static web, then locked native Cargo bui
 The binaries are under `target/<native-rust-target>/debug/`, where the target is `aarch64-apple-darwin` or `x86_64-unknown-linux-gnu`. If Cargo's target directory is customized, use that directory instead. The web build produces `apps/web/dist/client`, embedded into the daemon; missing assets are a build error, not a placeholder. There is no production Node server or runtime CDN.
 The separate Hardware view reads passive USB, Thunderbolt and Bluetooth sources plus the DDC owner's last completed scan. `GET /api/v1/inventory` is read-only, reports each source outcome independently and does not start DDC discovery or write hardware.
 
-Create a development config at a chosen absolute path (replace `/absolute/path/to/synapsed` with your checkout):
+Create a development config at a chosen absolute path. Create the selected driver directory and copy in only the packages you intend to run:
 
 ```toml
 [server]
@@ -51,7 +51,7 @@ listen = "127.0.0.1:24817"
 allowed_origins = ["http://localhost:3000"]
 state_dir = "/absolute/path/to/private-dev-state"
 [plugins]
-directory = "/absolute/path/to/synapsed/drivers"
+directory = "/absolute/path/to/selected-dev-drivers"
 disabled = []
 discovery_interval_ms = 5000
 ```
@@ -70,7 +70,7 @@ target/x86_64-unknown-linux-gnu/debug/synapsectl --endpoint http://127.0.0.1:248
 target/x86_64-unknown-linux-gnu/debug/synapsectl --endpoint http://127.0.0.1:24817 watch
 ```
 
-Using checkout drivers accesses real hardware. For hardware-free exploration select an existing empty temporary directory instead; an empty catalog must not start native DDC discovery. Never run this daemon alongside another hardware writer on the same monitor. Packages and private settings load only at startup: restart after Lua/manifest/settings/install/remove/disable changes. No embedded driver defaults or hot reload exist.
+Installed drivers access real hardware. Do not point the daemon at the entire checkout `drivers/` directory: it includes experimental packages. For hardware-free exploration select an existing empty temporary directory instead; an empty catalog must not start native DDC discovery. Never run this daemon alongside another hardware writer on the same monitor. Packages and private settings load only at startup: restart after Lua/manifest/settings/install/remove/disable changes. No embedded driver defaults or hot reload exist.
 
 For web development, the configured daemon must listen on **24816**, because the fixed Vite API/WebSocket proxy targets `127.0.0.1:24816`:
 
@@ -80,6 +80,29 @@ npm run build:web    # production static CSR for embedding
 ```
 
 Allow the exact `http://localhost:3000` development Origin in that isolated daemon config. The browser client uses its page origin; do not add wildcard CORS or configure a LAN endpoint. Open the built daemon's URL to exercise the actual embedded UI.
+
+### Experimental immurok IK-1 battery trial
+
+This package is available only from source. An Apple Silicon macOS trial read the battery while the IK-1 already had a system Bluetooth connection. Linux battery reads and companion-app authentication behavior remain unverified. On macOS Synapsed only cancels its own CoreBluetooth attachments, but the trial can still affect Bluetooth availability; make sure a separate login method works before trying it. Do not change pairing or credentials to get a reading.
+
+From the checkout root, after building the server, stop any other Synapsed instance and copy only this package into a private trial directory:
+
+```sh
+trial=$(mktemp -d)
+mkdir "$trial/drivers"
+cp -R drivers/immurok-ik-1 "$trial/drivers/"
+cat > "$trial/config.toml" <<'EOF'
+[server]
+listen = "127.0.0.1:24817"
+state_dir = "state"
+[plugins]
+directory = "drivers"
+EOF
+# macOS example; substitute x86_64-unknown-linux-gnu on Linux:
+target/aarch64-apple-darwin/debug/synapsed --config "$trial/config.toml"
+```
+
+View the battery at `http://127.0.0.1:24817` or with `synapsectl --endpoint http://127.0.0.1:24817 --json devices`. If the companion app is disrupted, stop the trial immediately. To roll back, stop the trial daemon with Ctrl-C, remove the trial copy of `immurok-ik-1`, and resume your normal Synapsed setup without it. The official immurok app remains responsible for authentication.
 
 ## Shared client and endpoint configuration
 
