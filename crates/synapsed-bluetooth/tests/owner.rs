@@ -41,6 +41,7 @@ async fn enumerate(client: &BluetoothClient) -> EndpointToken {
         .enumerate(ScanFilter {
             services: vec![SERVICE],
             name_prefixes: vec!["Desk".to_owned()],
+            connected_service: None,
         })
         .await
         .unwrap();
@@ -119,6 +120,7 @@ async fn matching_advertisements_are_returned_and_nonmatches_are_ignored() {
         .enumerate(ScanFilter {
             services: vec![],
             name_prefixes: vec!["Desk".to_owned()],
+            connected_service: None,
         })
         .await
         .unwrap();
@@ -147,6 +149,7 @@ async fn rejected_advertisements_release_backend_state() {
         .enumerate(ScanFilter {
             services: vec![],
             name_prefixes: vec!["Desk".to_owned()],
+            connected_service: None,
         })
         .await
         .unwrap();
@@ -179,6 +182,7 @@ async fn connect_reports_pending_then_ready_and_surfaces_the_previous_failure() 
                 .enumerate(ScanFilter {
                     services: vec![],
                     name_prefixes: vec!["Desk".to_owned()],
+                    connected_service: None,
                 })
                 .await
                 .unwrap();

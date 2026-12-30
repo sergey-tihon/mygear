@@ -1,8 +1,8 @@
 //! In-memory Bluetooth backend for deterministic owner tests.
 
-use crate::{BackendEvent, BackendFuture, BluetoothBackend, Uuid};
+use crate::{BackendEvent, BackendFuture, BluetoothBackend, ScanFilter, Uuid, name_matches};
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     sync::{Arc, Mutex},
     time::Instant,
 };
@@ -41,8 +41,12 @@ pub struct FakeWrite {
 pub struct FakeState {
     /// Advertised fake peripherals.
     pub peripherals: Vec<FakePeripheral>,
+    /// Keys visible only through connected service lookup.
+    pub connected_only: HashSet<String>,
     /// Characteristic writes recorded in order.
     pub writes: Vec<FakeWrite>,
+    /// Number of subscription attempts.
+    pub subscriptions: usize,
     /// Number of connect attempts.
     pub connects: usize,
     /// Make connect attempts fail.
@@ -78,6 +82,7 @@ impl BluetoothBackend for FakeBackend {
                 state
                     .peripherals
                     .iter()
+                    .filter(|peripheral| !state.connected_only.contains(&peripheral.key))
                     .map(|peripheral| {
                         (
                             peripheral.key.clone(),
@@ -98,6 +103,31 @@ impl BluetoothBackend for FakeBackend {
             Ok(())
         })
     }
+    fn retrieve_connected(&mut self, filter: &ScanFilter) -> BackendFuture<Vec<BackendEvent>> {
+        let state = self.state.clone();
+        let filter = filter.clone();
+        Box::pin(async move {
+            let state = lock(&state);
+            Ok(state
+                .peripherals
+                .iter()
+                .filter(|peripheral| {
+                    state.connected_only.contains(&peripheral.key)
+                        && filter
+                            .connected_service
+                            .is_some_and(|service| peripheral.services.contains(&service))
+                        && name_matches(&filter, peripheral.name.as_deref())
+                })
+                .map(|peripheral| BackendEvent::Advertisement {
+                    key: peripheral.key.clone(),
+                    name: peripheral.name.clone(),
+                    services: Vec::new(),
+                    sequence: 0,
+                })
+                .collect())
+        })
+    }
+
     fn forget(&mut self, key: &str, _sequence: u64) {
         lock(&self.state).forgotten.push(key.to_owned());
     }
@@ -179,7 +209,8 @@ impl BluetoothBackend for FakeBackend {
         let state = self.state.clone();
         let key = key.to_owned();
         Box::pin(async move {
-            let state = lock(&state);
+            let mut state = lock(&state);
+            state.subscriptions += 1;
             if state.peripherals.iter().any(|peripheral| {
                 peripheral.key == key && peripheral.values.contains_key(&characteristic)
             }) {

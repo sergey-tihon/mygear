@@ -59,6 +59,7 @@ pub(super) struct NativeBackend {
     adapter: Rc<RefCell<Option<Adapter>>>,
     peripherals: Rc<RefCell<PeripheralCache<Peripheral>>>,
     characteristics: Rc<RefCell<HashMap<String, Vec<Characteristic>>>>,
+    owns_link: Rc<RefCell<HashMap<String, bool>>>,
     events: Rc<RefCell<Option<mpsc::Sender<BackendEvent>>>>,
 }
 
@@ -68,6 +69,7 @@ impl NativeBackend {
             adapter: Rc::new(RefCell::new(None)),
             peripherals: Rc::new(RefCell::new(PeripheralCache::new())),
             characteristics: Rc::new(RefCell::new(HashMap::new())),
+            owns_link: Rc::new(RefCell::new(HashMap::new())),
             events: Rc::new(RefCell::new(None)),
         })
     }
@@ -78,6 +80,7 @@ impl BluetoothBackend for NativeBackend {
         let adapter_slot = self.adapter.clone();
         let peripherals = self.peripherals.clone();
         let event_slot = self.events.clone();
+        let owns_link = self.owns_link.clone();
         Box::pin(async move {
             let manager = Manager::new()
                 .await
@@ -106,6 +109,7 @@ impl BluetoothBackend for NativeBackend {
                 while let Some(event) = stream.next().await {
                     match event {
                         CentralEvent::DeviceDisconnected(id) => {
+                            owns_link.borrow_mut().remove(&id.to_string());
                             if events
                                 .send(BackendEvent::Disconnected {
                                     key: id.to_string(),
@@ -150,9 +154,57 @@ impl BluetoothBackend for NativeBackend {
         })
     }
 
+    #[cfg(target_os = "macos")]
+    fn retrieve_connected(
+        &mut self,
+        filter: &crate::ScanFilter,
+    ) -> BackendFuture<Vec<BackendEvent>> {
+        let filter = filter.clone();
+        let adapter = self.adapter.borrow().clone();
+        let peripherals = self.peripherals.clone();
+        let owns_link = self.owns_link.clone();
+        Box::pin(async move {
+            let (Some(adapter), Some(service)) = (adapter, filter.connected_service) else {
+                return Ok(Vec::new());
+            };
+            let found = adapter
+                .retrieve_peripherals(btleplug::api::RetrievePeripheralsOptions {
+                    services: Some(vec![service]),
+                    identifiers: None,
+                })
+                .await
+                .map_err(|_| bluetooth_error("Connected Bluetooth lookup failed."))?;
+            let mut events = Vec::new();
+            for peripheral in found {
+                let Some(properties) = peripheral.properties().await.ok().flatten() else {
+                    continue;
+                };
+                if !crate::name_matches(&filter, properties.local_name.as_deref()) {
+                    continue;
+                }
+                let key = peripheral.id().to_string();
+                owns_link.borrow_mut().entry(key.clone()).or_insert(false);
+                let mut cache = peripherals.borrow_mut();
+                let sequence = cache.next_sequence();
+                cache.insert(key.clone(), sequence, peripheral);
+                events.push(BackendEvent::Advertisement {
+                    key,
+                    name: properties.local_name,
+                    services: properties.services,
+                    sequence,
+                });
+                if events.len() > crate::MAX_TRACKED {
+                    break;
+                }
+            }
+            Ok(events)
+        })
+    }
+
     fn forget(&mut self, key: &str, sequence: u64) {
         if self.peripherals.borrow_mut().forget(key, sequence) {
             self.characteristics.borrow_mut().remove(key);
+            self.owns_link.borrow_mut().remove(key);
         }
     }
 
@@ -161,6 +213,8 @@ impl BluetoothBackend for NativeBackend {
         let peripheral = self.peripherals.borrow().get(&key).cloned();
         let characteristics = self.characteristics.clone();
         let events = self.events.borrow().clone();
+        let owns_link = self.owns_link.clone();
+        let borrowed = owns_link.borrow().get(&key) == Some(&false);
         let Some(peripheral) = peripheral else {
             return Box::pin(async {
                 Err(DriverError::new(
@@ -170,10 +224,21 @@ impl BluetoothBackend for NativeBackend {
             });
         };
         Box::pin(async move {
-            peripheral
-                .connect()
-                .await
-                .map_err(|_| bluetooth_error("Bluetooth connection failed."))?;
+            // CoreBluetooth can report a system-connected peripheral before this client attaches to it.
+            if !borrowed
+                || !peripheral
+                    .is_connected()
+                    .await
+                    .map_err(|_| bluetooth_error("Bluetooth connection state is unavailable."))?
+            {
+                peripheral
+                    .connect()
+                    .await
+                    .map_err(|_| bluetooth_error("Bluetooth connection failed."))?;
+                if !borrowed {
+                    owns_link.borrow_mut().insert(key.clone(), true);
+                }
+            }
             peripheral
                 .discover_services()
                 .await
@@ -203,7 +268,9 @@ impl BluetoothBackend for NativeBackend {
     }
 
     fn disconnect(&mut self, key: &str) -> BackendFuture<()> {
-        let peripheral = self.peripherals.borrow().get(key).cloned();
+        let peripheral = (self.owns_link.borrow_mut().remove(key) == Some(true))
+            .then(|| self.peripherals.borrow().get(key).cloned())
+            .flatten();
         Box::pin(async move {
             let Some(peripheral) = peripheral else {
                 return Ok(());

@@ -51,6 +51,8 @@ pub struct ScanFilter {
     pub services: Vec<Uuid>,
     /// Case-insensitive prefixes accepted for an advertised name.
     pub name_prefixes: Vec<String>,
+    /// Optional service used to discover already-connected, name-matched peripherals.
+    pub connected_service: Option<Uuid>,
 }
 
 /// Discovered endpoint descriptors and non-fatal scan errors.
@@ -127,6 +129,10 @@ pub type BackendFuture<T> = LocalBoxFuture<'static, Result<T, DriverError>>;
 pub trait BluetoothBackend {
     /// Start scanning and forward advertisements, link state, and notifications.
     fn start_scan(&mut self, events: mpsc::Sender<BackendEvent>) -> BackendFuture<()>;
+    /// Return already-connected peripherals matching an optional service and the name filters.
+    fn retrieve_connected(&mut self, _filter: &ScanFilter) -> BackendFuture<Vec<BackendEvent>> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
     /// Connect, discover services, and start notification forwarding.
     fn connect(&mut self, key: &str) -> BackendFuture<()>;
     /// Release backend state for an untracked peripheral unless a newer advertisement for it is queued.
@@ -720,6 +726,15 @@ impl Owner {
                 self.handle_event(backend, event);
             }
         }
+        if filter.connected_service.is_some() {
+            for event in
+                tokio::time::timeout(Duration::from_secs(2), backend.retrieve_connected(&filter))
+                    .await
+                    .map_err(|_| bluetooth_error("Connected Bluetooth lookup timed out."))??
+            {
+                self.handle_event(backend, event);
+            }
+        }
         let mut endpoints: Vec<_> = self
             .peripherals
             .iter()
@@ -1185,13 +1200,17 @@ fn filter_matches(filter: &ScanFilter, name: &Option<String>, services: &[Uuid])
         .services
         .iter()
         .any(|service| services.contains(service))
-        || name.as_deref().is_some_and(|name| {
-            let name = name.trim().to_lowercase();
-            filter
-                .name_prefixes
-                .iter()
-                .any(|prefix| name.starts_with(&prefix.to_lowercase()))
-        })
+        || name_matches(filter, name.as_deref())
+}
+
+fn name_matches(filter: &ScanFilter, name: Option<&str>) -> bool {
+    name.is_some_and(|name| {
+        let name = name.trim().to_lowercase();
+        filter
+            .name_prefixes
+            .iter()
+            .any(|prefix| name.starts_with(&prefix.to_lowercase()))
+    })
 }
 
 async fn bounded_io<T>(
