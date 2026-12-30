@@ -381,6 +381,57 @@ async fn grant_revocation_and_duration_expiry_run_final_writes() {
 }
 
 #[tokio::test]
+async fn overdue_repeat_ticks_do_not_starve_connected_lookup() {
+    let state = state_with(vec![peripheral("desk-key", "Desk 1")]);
+    state.lock().unwrap().write_delay = Duration::from_millis(150);
+    let client = start_client(&state);
+    let endpoint = enumerate(&client).await;
+    connect(&client, endpoint).await;
+    let grant = EndpointGates::default()
+        .activate("pkg", "desk", 1, vec![endpoint])
+        .unwrap();
+    let context = operation(&grant).await;
+    client
+        .start_repeat(
+            context.clone(),
+            endpoint,
+            repeat(
+                Duration::from_millis(100),
+                Duration::from_secs(4),
+                final_writes(),
+            ),
+        )
+        .await
+        .unwrap();
+    context.finish();
+    tokio::time::timeout(Duration::from_secs(1), async {
+        while write_bytes(&state).len() < 2 {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+
+    let scan = tokio::time::timeout(
+        Duration::from_millis(1250),
+        client.enumerate(ScanFilter {
+            services: vec![],
+            name_prefixes: vec!["Desk".to_owned()],
+            connected_service: Some(SERVICE),
+        }),
+    )
+    .await
+    .expect("an overdue repeat ticker starved connected discovery")
+    .unwrap();
+    assert_eq!(scan.endpoints[0].token, endpoint);
+    assert!(!write_bytes(&state).ends_with(&[vec![90], vec![91]]));
+    client
+        .shutdown(Instant::now() + Duration::from_secs(2))
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
 async fn disconnect_drops_sessions_and_subscriptions_without_final_writes() {
     let state = state_with(vec![peripheral("desk-key", "Desk 1")]);
     let client = start_client(&state);

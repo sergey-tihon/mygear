@@ -7,8 +7,8 @@ A passive CoreBluetooth probe on Apple Silicon found the connected IK-1 via serv
 ## Decisions
 
 - Add optional `scan.connectedService` for read-only manifests with name prefixes. In the native macOS backend, retrieve against that service and apply the existing name filter before adding endpoints. Linux uses normal discovery only.
-- Poll bounded connected lookups alongside the owner loop's requests, link events and repeat timers rather than awaiting them inside a request handler. The native backend stages all matches before caching any, so timing out mid-lookup cannot strand handles. Merge matching results through the same bounded endpoint cache; do not query by hardware address or add a device-specific native path.
-- CoreBluetooth may still need a client attachment for GATT after retrieving a system-connected peripheral. Attach only if the local state requires it, and suppress explicit disconnect of a retrieved connection that Synapsed does not own. Keep the IK-1's exact model-name check and its one Battery Level read permission.
+- Poll bounded connected lookups alongside the owner loop's requests, link events and repeat timers rather than awaiting them inside a request handler. Poll lookups before repeat ticks so a constantly overdue timer cannot starve discovery. The native backend stages all matches before caching any, so timing out mid-lookup cannot strand handles. Merge matching results through the same bounded endpoint cache; do not query by hardware address or add a device-specific native path.
+- CoreBluetooth may still need a client attachment for GATT after retrieving a system-connected peripheral. Revalidate the borrowed link generation after checking local state, and retry discovery rather than attaching to a stale link. An ordinary connect that Synapsed opened is owned even if a concurrent lookup also observed it. Suppress explicit disconnect of a retrieved connection that Synapsed does not own. Keep the IK-1's exact model-name check and its one Battery Level read permission.
 
 ## Verification
 

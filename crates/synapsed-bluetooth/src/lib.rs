@@ -620,11 +620,7 @@ impl Owner {
                         self.handle_connect_result(key, generation, result);
                     }
                 }
-                _ = ticker.tick() => {
-                    if let Ok(backend) = backend.as_mut() {
-                        self.tick(backend).await;
-                    }
-                }
+                // A slow repeat write can leave the ticker ready on every iteration.
                 Some((filter, reply, result)) = lookups.next(), if !lookups.is_empty() => {
                     let result = result.map(|events| {
                         if let Ok(backend) = backend.as_mut() {
@@ -635,6 +631,11 @@ impl Owner {
                         self.scan_result(&filter)
                     });
                     let _ = reply.send(result);
+                }
+                _ = ticker.tick() => {
+                    if let Ok(backend) = backend.as_mut() {
+                        self.tick(backend).await;
+                    }
                 }
             }
         }

@@ -57,6 +57,8 @@ pub struct FakeState {
     pub connect_gate: Option<Arc<Semaphore>>,
     /// Make characteristic writes fail.
     pub fail_writes: bool,
+    /// Delay each write to model a slow peripheral.
+    pub write_delay: std::time::Duration,
     /// Keys released by the owner.
     pub forgotten: Vec<String>,
     /// Event channel installed when scanning starts.
@@ -195,6 +197,10 @@ impl BluetoothBackend for FakeBackend {
         let state = self.state.clone();
         let key = key.to_owned();
         Box::pin(async move {
+            let delay = lock(&state).write_delay;
+            if !delay.is_zero() {
+                tokio::time::sleep(delay).await;
+            }
             let mut state = lock(&state);
             if state.fail_writes {
                 return Err(DriverError::new(
