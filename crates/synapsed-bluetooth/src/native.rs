@@ -54,10 +54,16 @@ impl<T> PeripheralCache<T> {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+struct BorrowedLink {
+    generation: u64,
+    service: Uuid,
+}
+
 #[derive(PartialEq, Eq)]
 enum Link {
     #[cfg(any(target_os = "macos", test))]
-    Borrowed(u64),
+    Borrowed(BorrowedLink),
     Owned,
 }
 
@@ -66,28 +72,43 @@ struct LinkOwnership(HashMap<String, Link>);
 
 impl LinkOwnership {
     #[cfg(any(target_os = "macos", test))]
-    fn retrieved(&mut self, key: &str, sequence: u64) {
+    fn retrieved(&mut self, key: &str, generation: u64, service: Uuid) {
         self.0
             .entry(key.to_owned())
-            .or_insert(Link::Borrowed(sequence));
+            .or_insert(Link::Borrowed(BorrowedLink {
+                generation,
+                service,
+            }));
     }
 
-    fn borrowed_generation(&self, key: &str) -> Option<u64> {
+    fn borrowed(&self, key: &str) -> Option<BorrowedLink> {
         match self.0.get(key) {
             #[cfg(any(target_os = "macos", test))]
-            Some(Link::Borrowed(generation)) => Some(*generation),
+            Some(Link::Borrowed(link)) => Some(*link),
             _ => None,
         }
     }
 
-    fn check_borrow(&self, key: &str, generation: Option<u64>) -> Result<(), DriverError> {
-        if generation.is_some() && self.borrowed_generation(key) != generation {
+    fn check_borrow(&self, key: &str, borrowed: Option<BorrowedLink>) -> Result<(), DriverError> {
+        if borrowed.is_some() && self.borrowed(key) != borrowed {
             return Err(peripheral_unavailable());
         }
         Ok(())
     }
 
-    fn attached(&mut self, key: &str, borrowed: Option<u64>) -> Result<(), DriverError> {
+    fn check_borrowed_attachment(
+        &self,
+        key: &str,
+        borrowed: BorrowedLink,
+        still_connected: bool,
+    ) -> Result<(), DriverError> {
+        if !still_connected {
+            return Err(peripheral_unavailable());
+        }
+        self.check_borrow(key, Some(borrowed))
+    }
+
+    fn attached(&mut self, key: &str, borrowed: Option<BorrowedLink>) -> Result<(), DriverError> {
         self.check_borrow(key, borrowed)?;
         if borrowed.is_none() {
             self.0.insert(key.to_owned(), Link::Owned);
@@ -225,13 +246,7 @@ impl BluetoothBackend for NativeBackend {
             let (Some(adapter), Some(service)) = (adapter, filter.connected_service) else {
                 return Ok(Vec::new());
             };
-            let found = adapter
-                .retrieve_peripherals(btleplug::api::RetrievePeripheralsOptions {
-                    services: Some(vec![service]),
-                    identifiers: None,
-                })
-                .await
-                .map_err(|_| bluetooth_error("Connected Bluetooth lookup failed."))?;
+            let found = connected_peripherals(&adapter, service).await?;
             let mut staged = Vec::new();
             for peripheral in found {
                 let Some(properties) = peripheral.properties().await.ok().flatten() else {
@@ -254,7 +269,7 @@ impl BluetoothBackend for NativeBackend {
                 .map(|(peripheral, properties)| {
                     let key = peripheral.id().to_string();
                     let sequence = cache.next_sequence();
-                    links.retrieved(&key, sequence);
+                    links.retrieved(&key, sequence, service);
                     cache.insert(key.clone(), sequence, peripheral);
                     BackendEvent::Advertisement {
                         key,
@@ -276,6 +291,7 @@ impl BluetoothBackend for NativeBackend {
 
     fn connect(&mut self, key: &str) -> BackendFuture<()> {
         let key = key.to_owned();
+        let adapter = self.adapter.borrow().clone();
         let peripheral = self.peripherals.borrow().get(&key).cloned();
         let characteristics = self.characteristics.clone();
         let events = self.events.borrow().clone();
@@ -289,7 +305,7 @@ impl BluetoothBackend for NativeBackend {
             });
         };
         Box::pin(async move {
-            let borrowed = links.borrow().borrowed_generation(&key);
+            let borrowed = links.borrow().borrowed(&key);
             // CoreBluetooth can report a system-connected peripheral before this client attaches to it.
             let needs_connect = borrowed.is_none()
                 || !peripheral
@@ -299,6 +315,17 @@ impl BluetoothBackend for NativeBackend {
             // Let discovery retry if the link went away while checking its local state.
             links.borrow().check_borrow(&key, borrowed)?;
             if needs_connect {
+                if let Some(link) = borrowed {
+                    let adapter = adapter.as_ref().ok_or_else(peripheral_unavailable)?;
+                    let still_connected = connected_peripherals(adapter, link.service)
+                        .await?
+                        .iter()
+                        .any(|candidate| candidate.id() == peripheral.id());
+                    // A local attach is borrowed only if the physical link still exists.
+                    links
+                        .borrow()
+                        .check_borrowed_attachment(&key, link, still_connected)?;
+                }
                 peripheral
                     .connect()
                     .await
@@ -401,6 +428,19 @@ impl BluetoothBackend for NativeBackend {
     }
 }
 
+async fn connected_peripherals(
+    adapter: &Adapter,
+    service: Uuid,
+) -> Result<Vec<Peripheral>, DriverError> {
+    adapter
+        .retrieve_peripherals(btleplug::api::RetrievePeripheralsOptions {
+            services: Some(vec![service]),
+            identifiers: None,
+        })
+        .await
+        .map_err(|_| bluetooth_error("Connected Bluetooth lookup failed."))
+}
+
 fn lookup(
     cache: &Rc<RefCell<HashMap<String, Vec<Characteristic>>>>,
     key: &str,
@@ -439,7 +479,9 @@ fn bluetooth_error(message: &'static str) -> DriverError {
 
 #[cfg(test)]
 mod tests {
-    use super::{BackendFuture, LinkOwnership, PeripheralCache};
+    use super::{BackendFuture, BorrowedLink, LinkOwnership, PeripheralCache, Uuid};
+
+    const SERVICE: Uuid = Uuid::from_u128(1);
 
     #[tokio::test]
     async fn disconnect_only_invokes_native_operation_for_the_current_owned_link() {
@@ -450,38 +492,61 @@ mod tests {
             Box::pin(async { Ok(()) })
         };
 
-        links.retrieved("borrowed", 1);
+        links.retrieved("borrowed", 1, SERVICE);
         links
             .disconnect("borrowed", || native("borrowed"))
             .await
             .unwrap();
 
-        links.retrieved("reattached", 2);
-        let borrowed = links.borrowed_generation("reattached");
-        assert_eq!(borrowed, Some(2));
-        links.retrieved("reattached", 3);
-        links.attached("reattached", borrowed).unwrap();
+        links.retrieved("reattached", 2, SERVICE);
+        let borrowed = links.borrowed("reattached").unwrap();
+        assert_eq!(
+            borrowed,
+            BorrowedLink {
+                generation: 2,
+                service: SERVICE
+            }
+        );
+        links.retrieved("reattached", 3, SERVICE);
+        assert!(
+            links
+                .check_borrowed_attachment("reattached", borrowed, false)
+                .is_err()
+        );
+        links
+            .check_borrowed_attachment("reattached", borrowed, true)
+            .unwrap();
+        links.attached("reattached", Some(borrowed)).unwrap();
         links
             .disconnect("reattached", || native("reattached"))
             .await
             .unwrap();
 
-        let before_connect = links.borrowed_generation("owned");
-        links.retrieved("owned", 4);
+        let before_connect = links.borrowed("owned");
+        links.retrieved("owned", 4, SERVICE);
         links.attached("owned", before_connect).unwrap();
-        links.retrieved("owned", 5);
+        links.retrieved("owned", 5, SERVICE);
         links.disconnect("owned", || native("owned")).await.unwrap();
         links
             .disconnect("owned", || native("owned twice"))
             .await
             .unwrap();
 
-        links.retrieved("reconnected", 6);
-        let stale_borrow = links.borrowed_generation("reconnected");
+        links.retrieved("reconnected", 6, SERVICE);
+        let stale_borrow = links.borrowed("reconnected").unwrap();
         links.forget("reconnected");
-        assert!(links.check_borrow("reconnected", stale_borrow).is_err());
-        links.retrieved("reconnected", 7);
-        assert!(links.attached("reconnected", stale_borrow).is_err());
+        assert!(
+            links
+                .check_borrow("reconnected", Some(stale_borrow))
+                .is_err()
+        );
+        links.retrieved("reconnected", 7, SERVICE);
+        assert!(
+            links
+                .check_borrowed_attachment("reconnected", stale_borrow, true)
+                .is_err()
+        );
+        assert!(links.attached("reconnected", Some(stale_borrow)).is_err());
         links
             .disconnect("reconnected", || native("replacement borrowed"))
             .await

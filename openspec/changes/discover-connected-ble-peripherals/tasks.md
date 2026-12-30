@@ -6,6 +6,7 @@
 - [x] 1.2 Run the format, full test and strict OpenSpec checks. All passed on Apple Silicon macOS.
 - [x] 1.3 Verify that grant revocation sends final writes while a connected lookup is still pending, and test which link ownership transitions invoke native disconnect.
 - [x] 1.4 Verify that overdue repeat ticks cannot starve connected lookup and that retrieval racing an owned connection or replacing a lost borrowed link preserves disconnect ownership.
+- [x] 1.5 Verify that a locally disconnected borrowed link needs a positive system connection recheck before attaching, without promoting a valid borrowed attachment to owned.
 
 ## 2. Physical read-only verification
 
